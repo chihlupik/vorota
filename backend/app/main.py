@@ -8,10 +8,13 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import api_router
 from app.config import settings
+from app.errors import APIError
+from app.rate_limit import limiter
 from app.schemas.common import error_payload
 
 ERROR_CODES: dict[int, str] = {
@@ -42,11 +45,13 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Ворота — API",
         description="API арт-пространства «Ворота» (афиша, билеты, CMS).",
-        version="0.1.0",
+        version="0.2.0",
         docs_url="/docs",
         redoc_url="/redoc",
         openapi_url="/api/v1/openapi.json",
     )
+
+    app.state.limiter = limiter
 
     app.add_middleware(
         CORSMiddleware,
@@ -55,6 +60,28 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.exception_handler(APIError)
+    async def api_error_handler(request: Request, exc: APIError) -> JSONResponse:
+        response = _error_response(
+            exc.status_code,
+            exc.code,
+            exc.message,
+            exc.details,
+        )
+        if exc.headers:
+            response.headers.update(exc.headers)
+        return response
+
+    @app.exception_handler(RateLimitExceeded)
+    async def rate_limit_handler(
+        request: Request, exc: RateLimitExceeded
+    ) -> JSONResponse:
+        return _error_response(
+            429,
+            "too_many_requests",
+            "Слишком много запросов. Попробуйте позже.",
+        )
 
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(

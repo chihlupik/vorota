@@ -24,7 +24,7 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://vorota:vorota@localhost:5432/vorota"
 
-    jwt_secret: str = "dev-only-secret-change-me"
+    jwt_secret: str = "dev-only-secret-change-me-use-at-least-32-bytes"
     access_ttl: int = 900
     refresh_ttl: int = 2_592_000
 

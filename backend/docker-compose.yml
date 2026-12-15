@@ -30,7 +30,7 @@ services:
       - "8000:8000"
     environment:
       DATABASE_URL: postgresql+psycopg://vorota:vorota@db:5432/vorota
-      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-use-at-least-32-bytes}
       ACCESS_TTL: ${ACCESS_TTL:-900}
       REFRESH_TTL: ${REFRESH_TTL:-2592000}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}

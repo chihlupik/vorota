@@ -1,3 +1,3 @@
-from app.api.auth.router import router
+from app.api.auth.router import me_router, router
 
-__all__ = ["router"]
+__all__ = ["me_router", "router"]

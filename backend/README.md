@@ -2,11 +2,18 @@
 
 FastAPI + PostgreSQL backend for the «Ворота» art space.
 
-## Phase 1 scope
+## Implemented scope
 
-This stage delivers the project skeleton, Docker setup, configuration, SQLAlchemy
-models and the initial Alembic migration. API endpoints, seed data and background
-jobs will be added in later phases.
+- Project skeleton, Docker setup, configuration, SQLAlchemy models and migrations.
+- Auth/profile: register, login, refresh, `/me`; JWT access/refresh tokens; slowapi
+  rate limits on `/auth` and order endpoints.
+- Public catalogue: published events with filters/sort/pagination, event details with
+  computed ticket availability, published CMS pages.
+- Orders: guest/authenticated checkout, atomic `SELECT FOR UPDATE` seat reservation,
+  free-order immediate issuance, mock/YooKassa payment creation, guest-token access,
+  cancellation and release of reserved/sold seats.
+- Tickets: personal orders/tickets, owner/admin ticket access, public ticket page,
+  PNG QR codes.
 
 ## Structure
 
