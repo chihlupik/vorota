@@ -5,20 +5,39 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 
 from app.api.deps import CurrentUser, DbSession
+from app.config import settings
 from app.errors import APIError
 from app.models import User
 from app.rate_limit import limiter
 from app.schemas.auth import (
     AuthResponse,
     LoginIn,
+    PasswordChangeIn,
+    PasswordForgotIn,
+    PasswordResetIn,
     ProfileUpdate,
     RefreshIn,
     RegisterIn,
+    StatusOut,
+    TelegramLinkOut,
     TokenPair,
     UserOut,
 )
-from app.services.security import TokenError, create_token_pair, decode_token
-from app.services.users import authenticate_user, register_user
+from app.services.notifications import send_password_reset_email
+from app.services.security import (
+    TokenError,
+    create_password_reset_token,
+    create_telegram_link_token,
+    create_token_pair,
+    decode_token,
+    hash_password,
+    verify_password,
+)
+from app.services.users import (
+    authenticate_user,
+    get_user_by_email,
+    register_user,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 me_router = APIRouter(tags=["auth"])
@@ -82,3 +101,53 @@ def update_me(payload: ProfileUpdate, user: CurrentUser, db: DbSession) -> User:
     db.commit()
     db.refresh(user)
     return user
+
+
+@router.post("/password/forgot", response_model=StatusOut)
+@limiter.limit("5/minute")
+def forgot_password(
+    request: Request, payload: PasswordForgotIn, db: DbSession
+) -> StatusOut:
+    # Always return the same answer to avoid account enumeration.
+    user = get_user_by_email(db, str(payload.email))
+    if user is not None:
+        token = create_password_reset_token(user)
+        send_password_reset_email(db, user, token)
+    return StatusOut(status="ok")
+
+
+@router.post("/password/reset", response_model=StatusOut)
+@limiter.limit("10/minute")
+def reset_password(
+    request: Request, payload: PasswordResetIn, db: DbSession
+) -> StatusOut:
+    try:
+        user_id = decode_token(payload.token, expected_type="password_reset")
+    except TokenError as exc:
+        raise APIError(400, "invalid_token", "Недействительная или истёкшая ссылка") from exc
+
+    user = db.get(User, user_id)
+    if user is None:
+        raise APIError(400, "invalid_token", "Пользователь не найден")
+
+    user.password_hash = hash_password(payload.new_password)
+    db.commit()
+    return StatusOut(status="ok")
+
+
+@me_router.post("/me/password", response_model=StatusOut)
+def change_password(
+    payload: PasswordChangeIn, user: CurrentUser, db: DbSession
+) -> StatusOut:
+    if not verify_password(payload.old, user.password_hash):
+        raise APIError(400, "invalid_password", "Текущий пароль указан неверно")
+    user.password_hash = hash_password(payload.new)
+    db.commit()
+    return StatusOut(status="ok")
+
+
+@me_router.post("/me/telegram/link", response_model=TelegramLinkOut)
+def telegram_link(user: CurrentUser) -> TelegramLinkOut:
+    token = create_telegram_link_token(user)
+    username = settings.telegram_bot_username.strip() or "vorota_bot"
+    return TelegramLinkOut(deep_link=f"https://t.me/{username}?start={token}")

@@ -80,3 +80,39 @@ class AuthResponse(BaseModel):
 class TokenPair(BaseModel):
     access_token: str
     refresh_token: str
+
+
+class PasswordForgotIn(BaseModel):
+    email: EmailAddress
+
+
+class PasswordResetIn(BaseModel):
+    token: str = Field(min_length=1)
+    new_password: str = Field(min_length=8, max_length=72)
+
+    @field_validator("new_password")
+    @classmethod
+    def bcrypt_length(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Пароль не должен превышать 72 байта")
+        return value
+
+
+class PasswordChangeIn(BaseModel):
+    old: str = Field(min_length=1, max_length=256)
+    new: str = Field(min_length=8, max_length=72)
+
+    @field_validator("new")
+    @classmethod
+    def bcrypt_length(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Пароль не должен превышать 72 байта")
+        return value
+
+
+class TelegramLinkOut(BaseModel):
+    deep_link: str
+
+
+class StatusOut(BaseModel):
+    status: str

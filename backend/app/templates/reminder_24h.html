@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <title>Напоминание о событии — Ворота</title>
+  </head>
+  <body style="margin:0;padding:24px;background:#f4f1ea;color:#1f1d1a;font-family:Arial,sans-serif;">
+    <div style="max-width:640px;margin:0 auto;background:#fffdf8;border:1px solid #ded7c8;border-radius:16px;padding:32px;">
+      <div style="font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#8a7d63;">Ворота · напоминание</div>
+      <h1 style="margin:14px 0 8px;font-size:26px;">Событие уже завтра</h1>
+      <p style="color:#5c5548;line-height:1.6;">Здравствуйте, {{ order.buyer_name }}! Напоминаем, что вы зарегистрированы на событие. Заказ <strong>{{ order.number }}</strong>.</p>
+
+      <div style="margin:24px 0;padding:18px;border-radius:12px;background:#f7f2e6;border:1px solid #e6ddca;">
+        <div style="font-size:20px;font-weight:700;margin-bottom:6px;">{{ event.title }}</div>
+        <div style="color:#5c5548;line-height:1.6;">
+          {{ event.date_start|dt }}{% if event.date_end %} — {{ event.date_end|dt }}{% endif %}<br>
+          {{ event.venue }}, {{ event.address }}
+        </div>
+      </div>
+
+      <h2 style="font-size:18px;margin:26px 0 12px;">Ваши билеты</h2>
+      {% for ticket in tickets %}
+        <div style="margin-bottom:12px;padding:14px;border:1px solid #e6ddca;border-radius:10px;">
+          <div style="font-weight:700;margin-bottom:4px;">{{ ticket.ticket_type.name }}</div>
+          <a href="{{ frontend_url }}/t/{{ ticket.code }}" style="color:#2e6b4f;font-weight:700;">Открыть билет {{ ticket.code }}</a>
+        </div>
+      {% endfor %}
+
+      <p style="color:#8a7d63;font-size:13px;line-height:1.6;margin-top:26px;">Пожалуйста, приходите заранее. Вход по QR-коду из билета. Если планы изменились, свяжитесь с нами: info@vorotagallery.ru.</p>
+      <p style="color:#8a7d63;font-size:12px;">Арт-пространство «Ворота», ул. Литовский вал 61, Калининград. Ежедневно 09:00–21:00.</p>
+    </div>
+  </body>
+</html>

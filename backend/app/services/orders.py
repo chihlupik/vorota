@@ -13,6 +13,7 @@ from app.errors import APIError
 from app.models import Event, Order, Ticket, TicketType, User
 from app.models.enums import EventStatus, OrderStatus, PaymentProvider, TicketStatus
 from app.schemas.order import OrderCreate
+from app.services.notifications import send_order_paid_notifications
 from app.services.payments import create_payment
 from app.services.time import utcnow
 
@@ -191,6 +192,8 @@ def create_order(
 
         db.commit()
         db.refresh(order)
+        if order.status == OrderStatus.paid:
+            send_order_paid_notifications(db, order)
         return order
     except Exception:
         db.rollback()

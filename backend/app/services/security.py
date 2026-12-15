@@ -54,6 +54,14 @@ def create_token_pair(user: User) -> tuple[str, str]:
     return create_access_token(user), create_refresh_token(user)
 
 
+def create_password_reset_token(user: User) -> str:
+    return _create_token(user, "password_reset", 3600)
+
+
+def create_telegram_link_token(user: User) -> str:
+    return _create_token(user, "telegram_link", 900)
+
+
 def decode_token(token: str, *, expected_type: str) -> int:
     """Validate a JWT and return the subject user id."""
 

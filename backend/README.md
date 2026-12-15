@@ -14,6 +14,18 @@ FastAPI + PostgreSQL backend for the «Ворота» art space.
   cancellation and release of reserved/sold seats.
 - Tickets: personal orders/tickets, owner/admin ticket access, public ticket page,
   PNG QR codes.
+- Payments: mock provider HTML page with «Оплатить»/«Отклонить», shared success
+  pipeline for mock and YooKassa webhook, server-side YooKassa verification,
+  amount/order checks and idempotency by `payment_id`.
+- Notifications: Russian Jinja2 emails (`order_paid` with inline QR PNGs and
+  `/t/{code}` links, `reminder_24h`, `refund`, `password_reset`), SMTP/MailHog and
+  Telegram delivery. Missing credentials or network failures never break the
+  business flow; every attempt is written to `NotificationLog`.
+- Background jobs: APScheduler on FastAPI startup — pending-order expiry every
+  minute and hourly `reminder_24h`.
+- Admin API: events/publish, ticket types, orders and refunds, check-in,
+  analytics overview, CMS pages, media upload/serve/delete and notification log.
+- P1 auth extras: password forgot/reset/change, Telegram link token and bot webhook.
 
 ## Structure
 
@@ -26,9 +38,9 @@ backend/
 │   ├── models/            # User, Event, TicketType, Order, Ticket, Page, Media, NotificationLog
 │   ├── schemas/           # Pydantic schemas
 │   ├── api/               # auth, public, admin, payments routers
-│   ├── services/          # business logic (later phases)
-│   ├── jobs/              # APScheduler jobs (later phases)
-│   ├── templates/         # Jinja2 email/payment templates (later phases)
+│   ├── services/          # orders, payments, notifications, admin, tickets
+│   ├── jobs/              # APScheduler expiry/reminder jobs
+│   ├── templates/         # Jinja2 emails and mock payment page
 │   └── seed/              # demo data (later phases)
 ├── alembic/               # migrations, including 0001_initial
 ├── Dockerfile

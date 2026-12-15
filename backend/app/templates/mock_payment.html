@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Тестовая оплата — Ворота</title>
+    <style>
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #f4f1ea;
+        color: #1f1d1a;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 520px;
+        background: #fffdf8;
+        border: 1px solid #ded7c8;
+        border-radius: 18px;
+        padding: 32px;
+        box-shadow: 0 18px 50px rgba(54, 45, 30, .12);
+      }
+      .brand { font-size: 14px; letter-spacing: .18em; text-transform: uppercase; color: #8a7d63; }
+      h1 { margin: 14px 0 8px; font-size: 26px; line-height: 1.25; }
+      p { color: #5c5548; line-height: 1.55; }
+      .summary {
+        margin: 22px 0;
+        padding: 18px;
+        border-radius: 12px;
+        background: #f7f2e6;
+        border: 1px solid #e6ddca;
+      }
+      .row { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; }
+      .row span:last-child { font-weight: 600; text-align: right; }
+      .amount { font-size: 22px; }
+      .actions { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+      button {
+        flex: 1;
+        min-width: 170px;
+        border: 0;
+        border-radius: 12px;
+        padding: 15px 22px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .pay { background: #2e6b4f; color: #fff; }
+      .pay:hover { background: #255840; }
+      .reject { background: #eee7d8; color: #5a4d38; }
+      .reject:hover { background: #e2d7c2; }
+      .note { margin-top: 20px; font-size: 13px; color: #8a7d63; }
+      .status { margin-top: 20px; padding: 14px; border-radius: 10px; background: #e9f4ec; color: #235d40; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="brand">Ворота · тестовый платёж</div>
+      <h1>Тестовая оплата заказа {{ order.number }}</h1>
+      <p>Это демонстрационная страница. Реальные деньги не списываются. Выберите результат оплаты, чтобы проверить полный сценарий выдачи билетов и уведомлений.</p>
+
+      <div class="summary">
+        <div class="row"><span>Событие</span><span>{{ order.event.title }}</span></div>
+        <div class="row"><span>Покупатель</span><span>{{ order.buyer_name }}</span></div>
+        <div class="row"><span>Сумма</span><span class="amount">{{ order.total_kopecks|money }}</span></div>
+      </div>
+
+      {% if order.status.value == "paid" %}
+        <div class="status">Заказ уже оплачен. Билеты отправлены покупателю.</div>
+      {% elif order.status.value in ("canceled", "expired", "refunded") %}
+        <div class="status">Заказ находится в статусе «{{ order.status.value }}». Оплата недоступна.</div>
+      {% else %}
+        <form method="post" action="">
+          <div class="actions">
+            <button class="pay" type="submit" name="action" value="pay">Оплатить</button>
+            <button class="reject" type="submit" name="action" value="reject">Отклонить</button>
+          </div>
+        </form>
+      {% endif %}
+
+      <p class="note">Платёжный провайдер: mock. После действия вы вернётесь на страницу результата оформления заказа.</p>
+    </main>
+  </body>
+</html>

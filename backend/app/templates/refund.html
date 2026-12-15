@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <title>Возврат по заказу {{ order.number }} — Ворота</title>
+  </head>
+  <body style="margin:0;padding:24px;background:#f4f1ea;color:#1f1d1a;font-family:Arial,sans-serif;">
+    <div style="max-width:640px;margin:0 auto;background:#fffdf8;border:1px solid #ded7c8;border-radius:16px;padding:32px;">
+      <div style="font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#8a7d63;">Ворота · возврат</div>
+      <h1 style="margin:14px 0 8px;font-size:26px;">Возврат оформлен</h1>
+      <p style="color:#5c5548;line-height:1.6;">Здравствуйте, {{ order.buyer_name }}! По заказу <strong>{{ order.number }}</strong> оформлен возврат.</p>
+
+      <div style="margin:24px 0;padding:18px;border-radius:12px;background:#f7f2e6;border:1px solid #e6ddca;">
+        <div style="font-size:20px;font-weight:700;margin-bottom:6px;">{{ event.title }}</div>
+        <div style="color:#5c5548;line-height:1.6;">{{ event.date_start|dt }}<br>{{ event.venue }}, {{ event.address }}</div>
+        <div style="margin-top:12px;color:#5c5548;">Сумма возврата: <strong>{{ order.total_kopecks|money }}</strong></div>
+      </div>
+
+      <p style="color:#5c5548;line-height:1.6;">Билеты по этому заказу отменены. Деньги вернутся тем же способом, которым была произведена оплата, в сроки, установленные банком.</p>
+      <p style="color:#8a7d63;font-size:13px;line-height:1.6;margin-top:26px;">Вопросы по возврату: info@vorotagallery.ru.</p>
+      <p style="color:#8a7d63;font-size:12px;">Арт-пространство «Ворота», ул. Литовский вал 61, Калининград.</p>
+    </div>
+  </body>
+</html>

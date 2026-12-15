@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import api_router
 from app.config import settings
 from app.errors import APIError
+from app.jobs.scheduler import shutdown_scheduler, start_scheduler
 from app.rate_limit import limiter
 from app.schemas.common import error_payload
 
@@ -42,13 +46,22 @@ def _error_response(
 
 
 def create_app() -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        start_scheduler()
+        try:
+            yield
+        finally:
+            shutdown_scheduler()
+
     app = FastAPI(
         title="Ворота — API",
         description="API арт-пространства «Ворота» (афиша, билеты, CMS).",
-        version="0.2.0",
+        version="0.3.0",
         docs_url="/docs",
         redoc_url="/redoc",
         openapi_url="/api/v1/openapi.json",
+        lifespan=lifespan,
     )
 
     app.state.limiter = limiter
@@ -134,6 +147,10 @@ def create_app() -> FastAPI:
     @app.get("/healthz", tags=["system"])
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
+
+    media_path = Path(settings.media_dir)
+    media_path.mkdir(parents=True, exist_ok=True)
+    app.mount("/media", StaticFiles(directory=str(media_path)), name="media")
 
     app.include_router(api_router, prefix="/api/v1")
 
