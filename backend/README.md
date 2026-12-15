@@ -76,6 +76,17 @@ alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
 
+## Seed data
+
+```bash
+python -m app.seed
+```
+
+The command is idempotent: run it as many times as needed. It creates the
+specification accounts (`admin@vorota.local / VorotaAdmin123!`,
+`demo@vorota.local / Demo1234!`), eight upcoming events, two past events,
+about forty demo orders, tickets and the five published CMS pages.
+
 ## Migrations
 
 ```bash
@@ -83,9 +94,24 @@ alembic upgrade head
 alembic downgrade base
 ```
 
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+Tests run against a disposable PostgreSQL cluster provided by `pgserver`.
+Set `TEST_DATABASE_URL` to use an existing database instead. The suite covers
+auth/roles, catalogue filters, free and paid order lifecycles, mock payments,
+QR PNG, the last-ticket race (409), pending-order expiry, YooKassa webhook
+idempotency, admin check-in and analytics.
+
 ## Checks
 
 ```bash
-python -m compileall app alembic
-ruff check app
+python -m compileall app alembic tests
+ruff check app alembic tests
+pytest
 ```
+
