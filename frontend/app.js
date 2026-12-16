@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-  const API = (localStorage.getItem("vorota_api_url") || "http://94.232.42.161:8000/api/v1").replace(/\/$/, "");
+  const API = (localStorage.getItem("vorota_api_url") || "http://localhost:8000/api/v1").replace(/\/$/, "");
   const app = document.querySelector("#app");
   const $ = (s) => document.querySelector(s);
   const state = { filters: { q: "", type: "", price: "", sort: "date_asc" } };
