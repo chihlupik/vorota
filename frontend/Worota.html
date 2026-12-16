@@ -1,7 +1,11 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ворота — арт-пространство в Закхаймских воротах</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<title>Worota — арт-пространство в Закхаймских воротах</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 320"><g stroke="%23111" stroke-width="14" fill="%23fff"><path d="M35 15H105a70 70 0 0 1 0 140H35Z"/><path d="M35 155H115a80 80 0 0 1 0 160H35Z"/></g><g fill="%23e4002b"><path d="M60 40h45a45 45 0 0 1 0 90H60Z"/><path d="M60 180h55a55 55 0 0 1 0 110H60Z"/></g></svg>'>
 <style>
 :root{--red:#e4002b;--ink:#111;--paper:#fff;--hair:#e6e6e6;--muted:#6b6b6b;--cream:#f6f6f4;--ok:#1c7c46;--err:#c0272d;--wrap:1240px}
@@ -36,9 +40,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;margin:14px 0}th{font-s
 footer{background:#111;color:#fff;margin-top:40px}footer .in{max-width:var(--wrap);margin:0 auto;padding:54px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:38px}footer .eyebrow{color:#ff5c77;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}footer a{color:#fff;display:block;font-size:14px;margin:8px 0;opacity:.85}footer a:hover{opacity:1;color:#ff5c77}footer p{font-size:14px;color:#cfcfcf;line-height:1.8}.nl{display:flex;margin-top:12px}.nl input{border:2px solid #444;background:#1c1c1c;color:#fff}.foot-bottom{border-top:1px solid #2c2c2c;text-align:center;font-size:12px;color:#8a8a8a;padding:20px}h2{font-size:26px;margin:32px 0 14px;font-weight:800}
 .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px;margin:22px 0}.kpi .c{border:2px solid var(--hair);padding:20px}.kpi b{font-size:32px;display:block;font-weight:900}.kpi span{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}.bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin:16px 0}.bars .b{flex:1;background:var(--red);min-width:6px}
 .toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:14px 18px;font-size:14px;font-weight:600;z-index:90;transform:translateY(120%);transition:transform .35s;max-width:340px}.toast.on{transform:none}.toast.ok{background:var(--ok)}.toast.err{background:var(--err)}
-/* ===== tablets / small laptops ===== */
 @media(max-width:900px){.split{grid-template-columns:1fr}nav.main{display:none}nav.main.open{display:flex;flex-direction:column;width:100%}.burger{display:block}.gal{columns:2}}
-/* ===== phones (Android / iOS) ===== */
 @media(max-width:700px){
  main{padding:0 14px 60px}
  .hero{margin:0 -14px 32px;padding:48px 14px}.hero p{font-size:16px}
@@ -58,15 +60,100 @@ footer{background:#111;color:#fff;margin-top:40px}footer .in{max-width:var(--wra
  .toast{right:12px;left:12px;max-width:none}
 }
 @supports(padding:env(safe-area-inset-top)){header{padding-top:env(safe-area-inset-top)}body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}}
-/* ===== Full HD 1920x1080 ===== */
 @media(min-width:1920px){:root{--wrap:1600px}body{font-size:17px}.grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:40px 30px}.hero{padding:96px 20px}.sec h2{font-size:40px}.card h3{font-size:22px}.split{grid-template-columns:520px 1fr;gap:60px}}
-/* ===== QHD 2560x1440 ===== */
 @media(min-width:2560px){:root{--wrap:2080px}body{font-size:19px}.grid{grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:48px 36px}.hero{padding:120px 20px}.hero h1{font-size:84px}.sec h2{font-size:48px}.card h3{font-size:26px}.split{grid-template-columns:640px 1fr;gap:80px}.gal{columns:4}}
-</style></head><body>
-<div class="util"><div class="in"><span>Калининград, ул. Литовский вал 61 · Сегодня 9:00–21:00</span><span><a href="#/me">Кабинет</a><a href="#/admin">Админ</a></span></div></div>
-<header><div class="in"><a class="logo" href="#/"><svg class="mark" viewBox="0 0 220 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Логотип «Ворота»"><g stroke="#111" stroke-width="14" fill="#fff"><path d="M35 15 H105 a70 70 0 0 1 0 140 H35 Z"/><path d="M35 155 H115 a80 80 0 0 1 0 160 H35 Z"/></g><g fill="#e4002b"><path d="M60 40 h45 a45 45 0 0 1 0 90 H60 Z"/><path d="M60 180 h55 a55 55 0 0 1 0 110 H60 Z"/></g></svg><span class="t">Арт-пространство<small>с 2013 · Калининград</small></span></a><button class="burger" onclick="document.querySelector('nav.main').classList.toggle('open')">Меню</button><nav class="main" id="nav"><a href="#/">Главная</a><a href="#/afisha">Афиша</a><a href="#/gallery">Галерея</a><a href="#/about">О нас</a><a href="#/visit">Посещение</a><a href="#/organizatoram">Организаторам</a><a href="#/contacts">Контакты</a><a href="#/me">Кабинет</a></nav><a class="btn" href="#/afisha">Купить билеты</a></div></header>
-<main><div id="app"><section class="hero"><div class="in"><div class="kick">Калининград · с 2013 года</div><h1>Место, где <span>искусство</span> встречается с городом</h1><p>Арт-пространство в исторических Закхаймских воротах. Выставки, лекции, музыка и новые впечатления.</p><div class="cta"><a class="btn" href="#/afisha">Смотреть афишу</a><a class="btn woutline" href="#/visit">Как нас найти</a></div></div></section><div class="marquee"><div class="track">ИСКУССТВО <b>✳</b> ГОРОД <b>✳</b> ВСТРЕЧИ <b>✳</b> ВЫСТАВКИ <b>✳</b></div></div><div class="sec"><div><div class="kick">Арт-пространство «Ворота»</div><h2>Ближайшие события</h2><p>Выставки, лекции, мастер-классы и встречи.</p></div></div><p class="note">Загружаем актуальную афишу… Если содержимое не обновилось, проверьте подключение JavaScript.</p></div></main>
-<footer><div class="in"><div><svg class="mark big" viewBox="0 0 220 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Логотип «Ворота»"><g stroke="#111" stroke-width="14" fill="#fff"><path d="M35 15 H105 a70 70 0 0 1 0 140 H35 Z"/><path d="M35 155 H115 a80 80 0 0 1 0 160 H35 Z"/></g><g fill="#e4002b"><path d="M60 40 h45 a45 45 0 0 1 0 90 H60 Z"/><path d="M60 180 h55 a55 55 0 0 1 0 110 H60 Z"/></g></svg><p style="margin-top:14px">Калининград, ул. Литовский вал 61<br>Закхаймские ворота<br>Ежедневно 9:00–21:00<br>info@vorotagallery.ru<br>+7 (911) 499-26-82</p></div><div><div class="eyebrow">Разделы</div><a href="#/afisha">Афиша и билеты</a><a href="#/gallery">Галерея</a><a href="#/about">О нас</a><a href="#/visit">Спланировать визит</a><a href="#/organizatoram">Организаторам</a><a href="#/offer">Оферта и 152-ФЗ</a><a href="#/me">Личный кабинет</a></div><div><div class="eyebrow">Новости пространства</div><p>Первыми узнавайте о премьерах, лекциях и мастер-классах.</p><p class="note" style="margin-top:12px;color:#8a8a8a">Следите за афишей и новостями на сайте.</p></div></div><div class="foot-bottom">Союз фотохудожников · данные и афиши с vorotagallery.ru · демо-прототип</div></footer>
-<div class="lightbox" id="lb" onclick="closeLB()"><button class="x">&times;</button><img id="lb-img" alt=""><div class="cap" id="lb-cap"></div></div><div class="toast" id="toast"></div>
-<script src="./app.js?v=20261216-2" defer></script>
-</body></html>
+</style>
+</head>
+<body>
+<div class="util">
+  <div class="in">
+    <span>Калининград, ул. Литовский вал 61 · Сегодня 9:00–21:00</span>
+    <span>
+      <a href="#" id="api-config" title="Настроить адрес API">API</a>
+      <a href="#/me">Кабинет</a>
+      <a href="#/admin">Админ</a>
+    </span>
+  </div>
+</div>
+<header>
+  <div class="in">
+    <a class="logo" href="#/">
+      <svg class="mark" viewBox="0 0 220 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Логотип «Ворота»">
+        <g stroke="#111" stroke-width="14" fill="#fff">
+          <path d="M35 15 H105 a70 70 0 0 1 0 140 H35 Z"/>
+          <path d="M35 155 H115 a80 80 0 0 1 0 160 H35 Z"/>
+        </g>
+        <g fill="#e4002b">
+          <path d="M60 40 h45 a45 45 0 0 1 0 90 H60 Z"/>
+          <path d="M60 180 h55 a55 55 0 0 1 0 110 H60 Z"/>
+        </g>
+      </svg>
+      <span class="t">Арт-пространство<small>с 2013 · Калининград</small></span>
+    </a>
+    <button class="burger" id="burger">Меню</button>
+    <nav class="main" id="nav">
+      <a href="#/">Главная</a>
+      <a href="#/afisha">Афиша</a>
+      <a href="#/gallery">Галерея</a>
+      <a href="#/about">О нас</a>
+      <a href="#/visit">Посещение</a>
+      <a href="#/organizatoram">Организаторам</a>
+      <a href="#/contacts">Контакты</a>
+      <a href="#/me">Кабинет</a>
+    </nav>
+    <a class="btn" href="#/afisha">Купить билеты</a>
+  </div>
+</header>
+<main>
+  <div id="app">
+    <p class="note">Загружаем сайт… Если содержимое не появилось, проверьте подключение JavaScript.</p>
+  </div>
+</main>
+<footer>
+  <div class="in">
+    <div>
+      <svg class="mark big" viewBox="0 0 220 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Логотип «Ворота»">
+        <g stroke="#111" stroke-width="14" fill="#fff">
+          <path d="M35 15 H105 a70 70 0 0 1 0 140 H35 Z"/>
+          <path d="M35 155 H115 a80 80 0 0 1 0 160 H35 Z"/>
+        </g>
+        <g fill="#e4002b">
+          <path d="M60 40 h45 a45 45 0 0 1 0 90 H60 Z"/>
+          <path d="M60 180 h55 a55 55 0 0 1 0 110 H60 Z"/>
+        </g>
+      </svg>
+      <p style="margin-top:14px">
+        Калининград, ул. Литовский вал 61<br>
+        Закхаймские ворота<br>
+        Ежедневно 9:00–21:00<br>
+        info@vorotagallery.ru<br>
+        +7 (911) 499-26-82
+      </p>
+    </div>
+    <div>
+      <div class="eyebrow">Разделы</div>
+      <a href="#/afisha">Афиша и билеты</a>
+      <a href="#/gallery">Галерея</a>
+      <a href="#/about">О нас</a>
+      <a href="#/visit">Спланировать визит</a>
+      <a href="#/organizatoram">Организаторам</a>
+      <a href="#/offer">Оферта и 152-ФЗ</a>
+      <a href="#/me">Личный кабинет</a>
+    </div>
+    <div>
+      <div class="eyebrow">Новости пространства</div>
+      <p>Первыми узнавайте о премьерах, лекциях и мастер-классах.</p>
+      <p class="note" style="margin-top:12px;color:#8a8a8a">Следите за афишей и новостями на сайте.</p>
+    </div>
+  </div>
+  <div class="foot-bottom">Союз фотохудожников · данные и афиши с vorotagallery.ru · демо-прототип</div>
+</footer>
+<div class="lightbox" id="lb" onclick="closeLB && closeLB()">
+  <button class="x">&times;</button>
+  <img id="lb-img" alt="">
+  <div class="cap" id="lb-cap"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="./app.js?v=20261216-3" defer></script>
+</body>
+</html>
