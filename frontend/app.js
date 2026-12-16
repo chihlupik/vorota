@@ -3,6 +3,7 @@
   const API=(localStorage.getItem("vorota_api_url")||"http://94.232.42.161:8000/api/v1").replace(/\/$/,"");
   const ORIGIN=API.replace(/\/api\/v1$/,"");
   const app=document.querySelector("#app");
+  const extraStyle=document.createElement("style");extraStyle.textContent=".admin-nav a{color:var(--ink);font-weight:700;transition:color .2s}.admin-nav a:hover,.admin-nav a:focus{color:var(--red)}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type=number]{-moz-appearance:textfield;appearance:textfield}";document.head.appendChild(extraStyle);
   const $=(s,root=document)=>root.querySelector(s);
   const $$=(s,root=document)=>Array.from(root.querySelectorAll(s));
   const types={exhibition:"Выставка",lecture:"Лекция",masterclass:"Мастер-класс",concert:"Концерт",theatre:"Спектакль",tour:"Экскурсия",other:"Другое"};
@@ -100,10 +101,10 @@
     if(f.id==="profile-form"){await api("/me",{method:"PATCH",body:JSON.stringify({name:d.get("name"),phone:d.get("phone")||null,notify_email:d.get("notify_email")==="on",notify_telegram:d.get("notify_telegram")==="on"})});$("#profile-message").innerHTML=note("Профиль сохранён.","success");return;}
     
     if(f.id==="checkin-form"){const r=await api("/admin/check-in",{method:"POST",body:JSON.stringify({code:d.get("code")})});const labels={ok:"Вход разрешён",already_used:"Билет уже использован",invalid:"Билет не найден",canceled:"Билет отменён"};const t=r.ticket;$("#checkin-result").innerHTML=note(labels[r.result]||r.result,r.result==="ok"?"success":"error")+(t?'<p><b>'+esc(t.holder_name)+'</b> · '+esc(t.event?.title)+' · '+esc(t.ticket_type?.name)+' · '+esc(t.status)+(t.used_at?" · "+esc(date(t.used_at)):"")+'</p>':"");f.reset();return;}
-    if(f.id==="event-admin-form"){const id=d.get("id");const body={title:d.get("title"),slug:d.get("slug")||undefined,subtitle:d.get("subtitle"),type:d.get("type"),description_html:d.get("description_html"),cover_url:d.get("cover_url")||null,date_start:d.get("date_start"),date_end:d.get("date_end")||null,venue:d.get("venue"),address:d.get("address"),age_limit:d.get("age_limit")};const saved=await api(id?"/admin/events/"+id:"/admin/events",{method:id?"PATCH":"POST",body:JSON.stringify(body)});toast("Событие сохранено");location.hash="#/admin/event/"+(saved.id||id);return;}
+    if(f.id==="event-admin-form"){const id=d.get("id");let cover=d.get("cover_url")||null;const file=f.elements.cover_file&&f.elements.cover_file.files[0];if(file){const fd=new FormData();fd.append("file",file);fd.append("alt",d.get("title"));fd.append("collection","gallery");const uploaded=await api("/admin/media",{method:"POST",body:fd});cover=uploaded.url||uploaded.path||uploaded.file_url||cover;}const toIso=v=>v?new Date(v).toISOString():null;const body={title:d.get("title"),slug:d.get("slug")||undefined,subtitle:d.get("subtitle"),type:d.get("type"),description_html:d.get("description_html"),cover_url:cover,date_start:toIso(d.get("date_start")),date_end:toIso(d.get("date_end")),venue:d.get("venue"),age_limit:d.get("age_limit")};const saved=await api(id?"/admin/events/"+id:"/admin/events",{method:id?"PATCH":"POST",body:JSON.stringify(body)});toast("Событие сохранено");location.hash="#/admin/event/"+(saved.id||id);return;}
     if(f.id==="ticket-type-form"){const id=d.get("event_id");const body={name:d.get("name"),price_kopecks:Number(d.get("price_kopecks")),quantity_total:d.get("quantity_total")===""?null:Number(d.get("quantity_total")),per_order_limit:Number(d.get("per_order_limit"))};await api("/admin/events/"+id+"/ticket-types",{method:"POST",body:JSON.stringify(body)});toast("Тип билета добавлен");location.hash="#/admin/event/"+id;return;}
     if(f.id==="page-admin-form"){const slug=d.get("slug"),original=d.get("original_slug");const body={slug,title:d.get("title"),content_html:d.get("content_html"),status:d.get("status")};await api(original==="new-page"?"/admin/pages":"/admin/pages/"+encodeURIComponent(original),{method:original==="new-page"?"POST":"PATCH",body:JSON.stringify(body)});toast("Страница сохранена");location.hash="#/admin/pages";return;}
-    if(f.id==="media-form"){const fd=new FormData();fd.append("file",f.elements.file.files[0]);fd.append("alt",d.get("alt")||"");await api("/admin/media",{method:"POST",body:fd});toast("Файл загружен");location.hash="#/admin/media";return;}
+    if(f.id==="media-form"){const fd=new FormData();fd.append("file",f.elements.file.files[0]);fd.append("alt",d.get("alt")||"");fd.append("collection","gallery");await api("/admin/media",{method:"POST",body:fd});toast("Файл загружен");location.hash="#/admin/media";return;}
   }catch(e){const target=$("#order-error")||$("#auth-error")||$("#profile-message")||$("#checkin-result");if(target)target.innerHTML=note(e.message,"error");else toast(e.message);}});
   document.addEventListener("click",async ev=>{const t=ev.target.closest("[data-auth-mode]")||ev.target;try{
     if(t.dataset.authMode){authPage("",t.dataset.authMode);return;}
@@ -116,6 +117,7 @@
     if(t.dataset.mediaDelete){await api("/admin/media/"+t.dataset.mediaDelete,{method:"DELETE"});toast("Файл удалён");render();}
   }catch(e){toast(e.message);}});
   document.addEventListener("click",ev=>{if(ev.target.id==="burger")$("nav.main")?.classList.toggle("open");});
+  document.addEventListener("change",ev=>{if(ev.target.name==="cover_file"){const file=ev.target.files[0],img=$("#cover-preview");if(file&&img){img.src=URL.createObjectURL(file);img.hidden=false;}}});
   window.addEventListener("hashchange",render);
   render();
 })();
