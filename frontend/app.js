@@ -39,7 +39,19 @@
   function eventCard(e){return '<article class="card"><a class="ph" href="#/event/'+encodeURIComponent(e.slug)+'">'+(e.cover_url?'<img loading="lazy" src="'+esc(image(e.cover_url))+'" alt="'+esc(e.title)+'">':'<div style="aspect-ratio:16/10;background:var(--cream)"></div>')+'<span class="tag">'+esc(types[e.type]||"Событие")+'</span></a><div class="body"><div class="kick">'+esc(date(e.date_start))+'</div><h3><a href="#/event/'+encodeURIComponent(e.slug)+'">'+esc(e.title)+'</a></h3><div class="date">'+esc(e.venue||"Арт-пространство «Ворота»")+'</div><div class="row"><span class="price">'+money(e.min_price_kopecks)+'</span><a class="link" href="#/event/'+encodeURIComponent(e.slug)+'">Подробнее →</a></div></div></article>';}
   async function events(params={}){const q=new URLSearchParams({page:"1",page_size:"60",sort:"date_asc",...params});return list(await api("/events?"+q));}
   function hero(){return '<section class="hero"><div class="in"><div class="kick">Калининград · с 2013 года</div><h1>Место, где <span>искусство</span> встречается с городом</h1><p>Арт-пространство в исторических Закхаймских воротах. Выставки, лекции, музыка и новые впечатления.</p><div class="cta">'+btn("#/afisha","Смотреть афишу")+btn("#/visit","Как нас найти","woutline")+'</div></div></section><div class="marquee"><div class="track">ИСКУССТВО <b>✳</b> ГОРОД <b>✳</b> ВСТРЕЧИ <b>✳</b> ВЫСТАВКИ <b>✳</b></div></div>';}
-  async function home(){try{const es=await events();app.innerHTML=hero()+heading("Ближайшие события","Выставки, лекции, мастер-классы и встречи.")+(es.length?'<div class="grid">'+es.slice(0,6).map(eventCard).join("")+'</div>':'<p>Скоро здесь появятся события.</p>')+'<div style="margin-top:28px">'+btn("#/afisha","Вся афиша")+ ' '+btn("#/about","О пространстве","outline")+'</div>';}catch(e){app.innerHTML=hero()+heading("Афиша")+note("Не удалось загрузить события: "+e.message,"error");}}
+  async function home(){
+    const base=()=>hero()+heading("Ближайшие события","Выставки, лекции, мастер-классы и встречи.");
+    // Сначала сразу показываем страницу, не ожидая ответа удалённого API.
+    app.innerHTML=base()+'<div id="home-events" class="grid"><p>Загружаем афишу…</p></div><div style="margin-top:28px">'+btn("#/afisha","Вся афиша")+' '+btn("#/about","О пространстве","outline")+'</div>';
+    try{
+      const es=await events();
+      const el=$("#home-events");
+      if(el)el.innerHTML=es.length?es.slice(0,6).map(eventCard).join(""):'<p>Скоро здесь появятся события.</p>';
+    }catch(e){
+      const el=$("#home-events");
+      if(el)el.innerHTML=note("Не удалось загрузить события с сервера. Основная страница доступна, но афиша временно не обновляется. "+e.message,"error");
+    }
+  }
   let afishaState={q:"",type:"",price:"",sort:"date_asc"};
   async function afisha(){app.innerHTML=heading("Афиша","Выберите событие и оформите билет онлайн.")+'<div class="tabs"><button class="on" data-type="">Все</button>'+Object.entries(types).map(([k,v])=>'<button data-type="'+k+'">'+v+'</button>').join("")+'</div><div class="row" style="margin:18px 0;align-items:center"><input id="q" class="search" placeholder="Поиск по названию" value="'+esc(afishaState.q)+'"><select id="price" class="search"><option value="">Любая цена</option><option value="free">Бесплатно</option><option value="paid">Платные</option></select><select id="sort" class="search"><option value="date_asc">Сначала ближайшие</option><option value="date_desc">Сначала поздние</option><option value="price_asc">По цене</option></select></div><div id="event-list" class="grid" style="margin-top:24px">Загрузка…</div>';
     $("#price").value=afishaState.price;$("#sort").value=afishaState.sort;
