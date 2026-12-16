@@ -1,68 +1,39 @@
-# Локальный запуск — арт-пространство «Ворота»
+# Frontend — арт-пространство «Ворота»
 
-Frontend по умолчанию подключается к локальному API: `http://localhost:8000/api/v1`.
-Для полноценной работы нужны Docker Desktop с Docker Compose и Python 3.
+Статический frontend без сборщика: `index.html` и `app.js`. Вёрстка и визуальные стили перенесены из исходного `Wawawa.html`, а данные сайта загружаются из backend API.
 
-## Самый простой способ (из корня репозитория)
+## Запуск
 
-**Windows:** дважды запустите `start-local.bat`.
-
-**macOS / Linux:**
-```bash
-chmod +x start-local.sh
-./start-local.sh
-```
-
-Скрипт:
-1. Поднимет PostgreSQL, MailHog и FastAPI из `backend/docker-compose.yml`.
-2. Создаст демо-данные (администратора, посетителя, события и страницы).
-3. Запустит frontend на `http://localhost:3000`.
-
-Откройте в браузере **http://localhost:3000**. Остановить backend: из корня репозитория выполните `docker compose -f backend/docker-compose.yml down`. Frontend остановите сочетанием Ctrl+C в окне скрипта.
-
-## Ручной запуск
-
-Терминал 1 — backend:
-```bash
-cd backend
-docker compose up -d --build
-docker compose exec api python -m app.seed
-```
-
-Терминал 2 — frontend:
 ```bash
 cd frontend
 python -m http.server 3000
 ```
 
-## Локальные адреса
+Откройте http://localhost:3000. По умолчанию используется демо API `http://94.232.42.161:8000/api/v1`.
 
-- Сайт: http://localhost:3000
-- API: http://localhost:8000/api/v1
-- Swagger: http://localhost:8000/docs
-- Проверка API: http://localhost:8000/healthz
-- MailHog (перехваченные письма): http://localhost:8025
+Для локального backend выполните в консоли браузера и перезагрузите страницу:
 
-Демо-входы:
-- Администратор: `admin@vorota.local` / `VorotaAdmin123!`
-- Посетитель: `demo@vorota.local` / `Demo1234!`
-
-## Настройка адреса API
-
-По умолчанию используется локальный API. Если нужно подключиться к другому серверу, в консоли браузера выполните:
 ```js
-localStorage.setItem('vorota_api_url', 'http://АДРЕС:8000/api/v1');
-location.reload();
-```
-Вернуть локальный режим:
-```js
-localStorage.removeItem('vorota_api_url');
+localStorage.setItem('vorota_api_url', 'http://localhost:8000/api/v1');
 location.reload();
 ```
 
-## Примечания
+Чтобы вернуться к демо API, удалите `vorota_api_url` из localStorage.
 
-- Для платежей локально включён mock-режим; реальные списания не выполняются.
-- Письма перехватываются MailHog, а не отправляются адресатам.
-- Цены API хранятся в копейках, даты показываются в часовом поясе `Europe/Kaliningrad`.
-- Исходный дизайн `Wawawa.html` не изменён.
+## Реализовано
+
+- Афиша из `GET /events`: поиск, тип события, бесплатные/платные и сортировка.
+- Детальная страница события из `GET /events/{slug}` с типами билетов.
+- Создание заказов через `POST /orders`; платные заказы перенаправляют на `confirmation_url`, бесплатные показывают выпущенные билеты.
+- Вход и регистрация, JWT refresh, профиль, заказы и билеты пользователя.
+- Публичная страница билета `/t/{code}`.
+- Админ-панель: аналитика, списки событий/заказов/CMS и проверка билетов через `POST /admin/check-in`.
+- Публичные CMS-страницы через `GET /pages/{slug}`.
+
+## Важные настройки
+
+- Цены передаются API в копейках, в интерфейсе отображаются в рублях.
+- Даты отображаются в часовом поясе `Europe/Kaliningrad`.
+- Админ-панель требует пользователя с ролью `admin`.
+- Backend должен разрешать origin frontend через CORS. Для production настройте HTTPS и `FRONTEND_URL`.
+- Исходный `Wawawa.html` оставлен без изменений как дизайн-референс.
