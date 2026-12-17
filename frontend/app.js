@@ -229,7 +229,17 @@
   }
 
   function btn(href, label, cls = "") {
-    return `<a class="btn ${cls}" href="${href}">${esc(label)}</a>`;
+    const s = String(href || "");
+    const safe = /^https?:\/\//i.test(s) || s.startsWith("#/") || s.startsWith("/") ? s : "#";
+    return `<a class="btn ${cls}" href="${esc(safe)}">${esc(label)}</a>`;
+  }
+
+  // External links come from the API (event.external_links). Only http(s) is
+  // allowed so a compromised/malformed record cannot inject javascript:.
+  function externalLink(l) {
+    const s = String(l.url || "");
+    const safe = /^https?:\/\//i.test(s) ? s : "#";
+    return `<a class="link" target="_blank" rel="noopener noreferrer" href="${esc(safe)}">${esc(l.platform)} ↗</a>`;
   }
 
   function tableWrap(inner) {
@@ -474,8 +484,8 @@
       const links = (e.external_links || []);
       const linksBlock = links.length
         ? (links.length > 2
-            ? `<details><summary>Купить на других площадках</summary>${links.map(l => `<p><a class="link" target="_blank" rel="noopener" href="${esc(l.url)}">${esc(l.platform)} ↗</a></p>`).join("")}</details>`
-            : `<h2>Купить на других площадках</h2>${links.map(l => `<p><a class="link" target="_blank" rel="noopener" href="${esc(l.url)}">${esc(l.platform)} ↗</a></p>`).join("")}`)
+            ? `<details><summary>Купить на других площадках</summary>${links.map(l => `<p>${externalLink(l)}</p>`).join("")}</details>`
+            : `<h2>Купить на других площадках</h2>${links.map(l => `<p>${externalLink(l)}</p>`).join("")}`)
         : "";
 
       app.innerHTML = `
