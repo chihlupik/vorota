@@ -659,7 +659,6 @@
                 </tbody>
               </table>`) : `<p class="note">Заказов пока нет.</p>`}
           </details>`;
-      [...tickets, ...past].forEach(t => { if (t.id) showQr(t.id); });
     } catch (e) {
       logout(false);
       await authPage(e.message);
