@@ -1085,7 +1085,12 @@
 
     const raw = location.hash.replace(/^#\/?/, "");
     const [path, query = ""] = raw.split("?");
-    const seg = path.split("/").filter(Boolean);
+    // location.hash is already percent-encoded; decode each segment exactly once
+    // here so page handlers receive plain values and encode them again only at
+    // the fetch boundary.
+    const seg = path.split("/").filter(Boolean).map((part) => {
+      try { return decodeURIComponent(part); } catch { return part; }
+    });
     const q = new URLSearchParams(query);
 
     const nav = $("nav.main");
