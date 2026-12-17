@@ -387,8 +387,9 @@
   let afishaState = { q: "", type: "", price: "", sort: "date_asc" };
 
   async function afisha() {
-    const typeButtons = '<button type="button" class="on" data-type="">Все</button>'
-      + Object.entries(TYPES).map(([k, v]) => `<button type="button" data-type="${k}">${v}</button>`).join("");
+    const typeButtons = '<button type="button" class="' + (afishaState.type === "" ? "on" : "") + '" data-type="">Все</button>'
+      + Object.entries(TYPES).map(([k, v]) =>
+        `<button type="button" class="${afishaState.type === k ? "on" : ""}" data-type="${k}">${v}</button>`).join("");
 
     app.innerHTML = heading("Афиша", "Выберите событие и оформите билет онлайн.")
       + `<div class="tabs">${typeButtons}</div>`
