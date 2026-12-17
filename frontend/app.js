@@ -414,12 +414,16 @@
     let timer;
     const load = async () => {
       const el = $("#event-list");
+      if (!el) return;
       el.innerHTML = `<p class="note">Загрузка…</p>`;
       try {
         const es = await events(afishaState);
-        el.innerHTML = es.length ? es.map(eventCard).join("") : `<p class="note">Событий не найдено.</p>`;
+        const el2 = $("#event-list");
+        if (!el2) return;
+        el2.innerHTML = es.length ? es.map(eventCard).join("") : `<p class="note">Событий не найдено.</p>`;
       } catch (e) {
-        el.innerHTML = note(e.message, "error");
+        const el2 = $("#event-list");
+        if (el2) el2.innerHTML = note(e.message, "error");
       }
     };
 
