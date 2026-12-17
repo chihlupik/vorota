@@ -751,8 +751,13 @@
           return;
         }
         el.innerHTML = note("Заказ ожидает оплаты. Проверяем ещё раз…");
-        if (attempts++ < 60) pollTimer = setTimeout(check, 2500);
-        else el.innerHTML += note("Проверка приостановлена. Откройте заказ позже.");
+        if (attempts++ < 60) {
+          pollTimer = setTimeout(check, 2500);
+        } else {
+          el.innerHTML = note("Проверка приостановлена. Если оплата прошла, заказ появится в личном кабинете.")
+            + btn("#/me", "Открыть личный кабинет")
+            + (guest ? btn(`#/order/${id}?token=${encodeURIComponent(guest)}`, "Открыть заказ", "outline") : "");
+        }
       } catch (e) {
         const el = $("#payment-status");
         if (el) el.innerHTML = note(e.message, "error");
