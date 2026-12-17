@@ -62,7 +62,16 @@
   }).format(new Date(v)) : "Дата уточняется";
 
   const image = (v) => !v ? "" : (/^https?:\/\//i.test(v) ? v : ORIGIN + v);
-  const list = (d) => Array.isArray(d) ? d : (d && Array.isArray(d.items) ? d.items : []);
+  // Backend list endpoints return Page{items,...}; /admin/media and
+  // /me/tickets return plain arrays. Keep tolerating other envelope names.
+  const list = (d) => {
+    if (!d) return [];
+    if (Array.isArray(d)) return d;
+    if (Array.isArray(d.items)) return d.items;
+    if (Array.isArray(d.results)) return d.results;
+    if (Array.isArray(d.data)) return d.data;
+    return [];
+  };
 
   // ============================================================
   // STATUS LABELS
