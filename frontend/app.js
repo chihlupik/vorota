@@ -1165,6 +1165,9 @@
 
     const nav = $("nav.main");
     if (nav) nav.classList.remove("open");
+    const burger = $("#burger");
+    if (burger) burger.setAttribute("aria-expanded", "false");
+    syncActiveNav();
 
     if (!seg.length) return home();
     if (seg[0] === "afisha") return afisha();
@@ -1180,7 +1183,6 @@
     if (seg[0] === "visit") return visitPage();
 
     const pages = {
-      about: "О пространстве",
       organizatoram: "Организаторам",
       contacts: "Контакты",
       offer: "Оферта и 152-ФЗ",
@@ -1189,6 +1191,24 @@
     if (pages[seg[0]]) return cms(seg[0], pages[seg[0]]);
 
     return home();
+  }
+
+  // Highlight the nav link for the current route (also for #/event -> #/afisha
+  // and #/order|checkout -> #/me) so the menu reflects where the user is.
+  function syncActiveNav() {
+    const nav = $("nav.main");
+    if (!nav) return;
+    const here = location.hash || "#/";
+    const seg0 = decodeURIComponent(here.replace(/^#\/?/, "").split("?")[0]).split("/")[0];
+    const aliases = { event: "afisha", order: "me", checkout: "me", password: "me" };
+    const target = aliases[seg0] || seg0;
+    $$("a", nav).forEach((a) => {
+      if (a.getAttribute("href") === "#" + (target ? "/" + target : "/")) {
+        a.setAttribute("aria-current", "page");
+      } else {
+        a.removeAttribute("aria-current");
+      }
+    });
   }
 
   // ============================================================
@@ -1377,7 +1397,12 @@
     if (t.dataset?.authMode) { await authPage("", t.dataset.authMode); return; }
 
     if (t.id === "logout") { logout(); return; }
-    if (t.id === "burger") { $("nav.main")?.classList.toggle("open"); return; }
+    if (t.id === "burger") {
+      const nav = $("nav.main");
+      const open = nav?.classList.toggle("open");
+      t.setAttribute("aria-expanded", open ? "true" : "false");
+      return;
+    }
     if (t.id === "api-config") {
       ev.preventDefault();
       const current = localStorage.getItem("vorota_api_url") || DEFAULT_API;
@@ -1481,11 +1506,25 @@
     }
   });
 
-  // Lightbox для галереи
+  // Lightbox для галереи: focus management + Tab trap inside the dialog.
   const lb = document.getElementById("lb");
+  let lbReturnFocus = null;
+  function closeLightbox() {
+    if (!lb) return;
+    lb.classList.remove("on");
+    const back = lbReturnFocus;
+    lbReturnFocus = null;
+    if (back && typeof back.focus === "function") back.focus();
+  }
+  function openLightbox() {
+    if (!lb) return;
+    lbReturnFocus = document.activeElement;
+    lb.classList.add("on");
+    lb.focus();
+  }
   if (lb) {
     lb.addEventListener("click", (e) => {
-      if (e.target === lb || e.target.classList.contains("x")) lb.classList.remove("on");
+      if (e.target === lb || e.target.classList.contains("x")) closeLightbox();
     });
     document.addEventListener("click", (e) => {
       const fig = e.target.closest(".gal figure");
@@ -1498,11 +1537,23 @@
         lbImg.src = img.src;
         lbImg.alt = img.alt;
         if (lbCap) lbCap.textContent = cap ? cap.textContent : "";
-        lb.classList.add("on");
+        openLightbox();
       }
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") lb.classList.remove("on");
+      if (!lb.classList.contains("on")) return;
+      if (e.key === "Escape") { closeLightbox(); return; }
+      if (e.key === "Tab") {
+        const focusable = $$('button, [href], input, [tabindex]:not([tabindex="-1"])', lb);
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === lb)) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); first.focus();
+        }
+      }
     });
   }
 
