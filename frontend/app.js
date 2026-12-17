@@ -157,7 +157,8 @@
 
     let res = await fetch(API + path, { ...options, headers });
 
-    if (res.status === 401 && !path.startsWith("/auth/") && getRefresh()) {
+    const hasGuestToken = /[?&]token=/.test(path);
+    if (res.status === 401 && !path.startsWith("/auth/") && !hasGuestToken && getRefresh()) {
       try {
         const pair = await refreshTokensOnce();
         headers.set("Authorization", `Bearer ${pair.access_token}`);
