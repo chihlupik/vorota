@@ -214,7 +214,12 @@
 
   function logout(redirect = true) {
     clearTokens();
-    if (redirect) location.hash = "#/me";
+    if (redirect) {
+      // Setting the same hash does not fire hashchange, so #/me must be
+      // re-rendered explicitly.
+      if (location.hash === "#/me") render();
+      else location.hash = "#/me";
+    }
   }
 
   // ============================================================
