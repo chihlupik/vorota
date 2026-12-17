@@ -725,7 +725,7 @@
         + `<p><b>Итого: ${money(o.total_kopecks, { forceRubles: true })}</b></p>`
         + (o.status === "pending" && o.confirmation_url ? btn(o.confirmation_url, "Перейти к оплате") : "")
         + (o.tickets || []).map(t => ticketCard(t, { showQr: true, guestToken: queryToken })).join("")
-        + (o.status === "pending" ? ` <button type="button" class="btn outline" data-cancel="${o.id}">Отменить заказ</button>` : "");
+        + (o.status === "pending" ? ` <button type="button" class="btn outline" data-cancel="${o.id}"${queryToken ? ` data-cancel-token="${esc(queryToken)}"` : ""}>Отменить заказ</button>` : "");
     } catch (e) {
       app.innerHTML = heading("Заказ") + note(e.message, "error");
     }
@@ -1430,8 +1430,11 @@
       if (el.dataset.cancel) {
         if (!confirm("Отменить заказ? Билеты будут аннулированы.")) return;
         const guest = JSON.parse(localStorage.getItem("vorota_guest_order") || "null");
-        const suffix = guest && String(guest.id) === String(el.dataset.cancel)
-          ? "?token=" + encodeURIComponent(guest.token) : "";
+        // Prefer the token the page was opened with (e.g. #/order/5?token=…),
+        // fall back to the token of the last guest order created here.
+        const token = el.dataset.cancelToken
+          || (guest && String(guest.id) === String(el.dataset.cancel) ? guest.token : "");
+        const suffix = token ? "?token=" + encodeURIComponent(token) : "";
         await api("/orders/" + el.dataset.cancel + "/cancel" + suffix, { method: "POST" });
         toast("Заказ отменён", "ok");
         render();
