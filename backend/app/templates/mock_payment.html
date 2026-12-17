@@ -77,6 +77,7 @@
         <div class="status">Заказ находится в статусе «{{ order.status.value }}». Оплата недоступна.</div>
       {% else %}
         <form method="post" action="">
+          <input type="hidden" name="return_origin" value="{{ return_origin }}">
           <div class="actions">
             <button class="pay" type="submit" name="action" value="pay">Оплатить</button>
             <button class="reject" type="submit" name="action" value="reject">Отклонить</button>

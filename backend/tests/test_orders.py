@@ -100,16 +100,21 @@ def test_paid_order_pending_then_mock_payment_success(
     assert order["tickets"] == []
 
     payment_path = urlparse(order["confirmation_url"]).path
-    page = client.get(payment_path)
+    page = client.get(
+        payment_path,
+        headers={"Referer": "http://localhost:5173/checkout"},
+    )
     assert page.status_code == 200
     assert order["number"] in page.text
+    assert 'name="return_origin" value="http://localhost:5173"' in page.text
 
     paid = client.post(
         payment_path,
-        data={"action": "pay"},
+        data={"action": "pay", "return_origin": "http://localhost:5173"},
         follow_redirects=False,
     )
     assert paid.status_code == 302
+    assert paid.headers["location"].startswith("http://localhost:5173/checkout/result?")
 
     fetched = client.get(
         f"{API}/orders/{order['id']}",
@@ -148,7 +153,7 @@ def test_mock_payment_rejection_cancels_order_and_releases_seats(
     payment_path = urlparse(order["confirmation_url"]).path
     rejected = client.post(
         payment_path,
-        data={"action": "reject"},
+        data={"action": "reject", "return_origin": "http://localhost:3000"},
         follow_redirects=False,
     )
     assert rejected.status_code == 302
@@ -415,3 +420,73 @@ def test_webhook_rejects_amount_mismatch(
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "amount_mismatch"
+
+
+def test_mock_payment_uses_referer_origin_for_any_frontend_host(
+    client: TestClient,
+    event_factory: Callable[..., Any],
+    payload_factory: Callable[..., dict[str, Any]],
+) -> None:
+    event = event_factory(
+        slug="universal-origin",
+        ticket_types=[{"name": "Входной", "price_kopecks": 10000, "quantity_total": 5}],
+    )
+    order = client.post(
+        f"{API}/orders",
+        json=payload_factory(event, event.ticket_types[0], quantity=1),
+    ).json()
+    payment_path = urlparse(order["confirmation_url"]).path
+
+    page = client.get(
+        payment_path,
+        headers={"Referer": "https://203.0.113.10:8443/checkout?step=1"},
+    )
+    assert page.status_code == 200
+    assert 'name="return_origin" value="https://203.0.113.10:8443"' in page.text
+
+    paid = client.post(
+        payment_path,
+        data={"action": "pay", "return_origin": "https://203.0.113.10:8443"},
+        follow_redirects=False,
+    )
+    assert paid.status_code == 302
+    assert paid.headers["location"].startswith(
+        "https://203.0.113.10:8443/checkout/result?order_id="
+    )
+
+
+def test_mock_payment_renders_confirmation_without_http_origin(
+    client: TestClient,
+    event_factory: Callable[..., Any],
+    payload_factory: Callable[..., dict[str, Any]],
+) -> None:
+    event = event_factory(
+        slug="no-origin-result",
+        ticket_types=[{"name": "Входной", "price_kopecks": 10000, "quantity_total": 5}],
+    )
+    order = client.post(
+        f"{API}/orders",
+        json=payload_factory(event, event.ticket_types[0], quantity=1),
+    ).json()
+    payment_path = urlparse(order["confirmation_url"]).path
+
+    page = client.get(payment_path, headers={"Referer": "file:///Users/demo/app/index.html"})
+    assert page.status_code == 200
+    assert 'name="return_origin" value="file://"' in page.text
+
+    for origin in ("file://", ""):
+        # Recreate a pending order for each case because paying transitions it.
+        current = order if origin == "file://" else client.post(
+            f"{API}/orders",
+            json=payload_factory(event, event.ticket_types[0], quantity=1),
+        ).json()
+        current_path = urlparse(current["confirmation_url"]).path
+        result = client.post(
+            current_path,
+            data={"action": "pay", "return_origin": origin},
+            follow_redirects=False,
+        )
+        assert result.status_code == 200
+        assert "text/html" in result.headers["content-type"]
+        assert current["number"] in result.text
+        assert "Оплачен" in result.text

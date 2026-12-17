@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Результат тестовой оплаты — Ворота</title>
+    <style>
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #f4f1ea;
+        color: #1f1d1a;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 520px;
+        background: #fffdf8;
+        border: 1px solid #ded7c8;
+        border-radius: 18px;
+        padding: 32px;
+        box-shadow: 0 18px 50px rgba(54, 45, 30, .12);
+      }
+      .brand { font-size: 14px; letter-spacing: .18em; text-transform: uppercase; color: #8a7d63; }
+      h1 { margin: 14px 0 8px; font-size: 26px; line-height: 1.25; }
+      p { color: #5c5548; line-height: 1.55; }
+      .summary {
+        margin: 22px 0;
+        padding: 18px;
+        border-radius: 12px;
+        background: #f7f2e6;
+        border: 1px solid #e6ddca;
+      }
+      .row { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; }
+      .row span:last-child { font-weight: 600; text-align: right; }
+      .status { margin-top: 20px; padding: 14px; border-radius: 10px; background: #e9f4ec; color: #235d40; }
+      .link {
+        display: inline-block;
+        margin-top: 20px;
+        border-radius: 12px;
+        padding: 14px 22px;
+        background: #2e6b4f;
+        color: #fff;
+        text-decoration: none;
+        font-weight: 600;
+      }
+      .link:hover { background: #255840; }
+      .note { margin-top: 20px; font-size: 13px; color: #8a7d63; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="brand">Ворота · тестовый платёж</div>
+      <h1>Результат оплаты заказа {{ order.number }}</h1>
+
+      <div class="summary">
+        <div class="row"><span>Номер заказа</span><span>{{ order.number }}</span></div>
+        <div class="row"><span>Статус оплаты</span><span>{{ status_label }}</span></div>
+      </div>
+
+      {% if order.status.value == "paid" %}
+        <div class="status">Оплата подтверждена. Билеты отправлены покупателю.</div>
+      {% elif order.status.value == "canceled" %}
+        <div class="status">Платёж отклонён. Заказ отменён, бронирование снято.</div>
+      {% else %}
+        <div class="status">Текущий статус заказа: {{ status_label }}.</div>
+      {% endif %}
+
+      {% if from_file %}
+        <p class="note">Приложение открыто из локального файла (file://), поэтому автоматический переход с сервера невозможен. Вернитесь во вкладку приложения или откройте страницу результата по кнопке ниже.</p>
+      {% else %}
+        <p class="note">Автоматический возврат в приложение недоступен. Вернитесь во вкладку приложения или откройте страницу результата по кнопке ниже.</p>
+      {% endif %}
+
+      <a class="link" href="{{ result_url }}">Вернуться на страницу результата</a>
+    </main>
+  </body>
+</html>

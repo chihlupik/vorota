@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
 from fastapi import APIRouter, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -40,17 +40,61 @@ def _mock_order(db: DbSession, payment_id: str) -> Order:
     return order
 
 
-def _result_redirect(order: Order) -> RedirectResponse:
+_STATUS_LABELS = {
+    "pending": "Ожидает оплаты",
+    "paid": "Оплачен",
+    "canceled": "Отменён",
+    "expired": "Истёк",
+    "refunded": "Возвращён",
+}
+
+
+def _http_origin(value: str | None) -> str | None:
+    """Return ``scheme://host[:port]`` for a valid http(s) URL, else ``None``."""
+
+    if not value:
+        return None
+    try:
+        parsed = urlparse(value.strip())
+    except ValueError:
+        return None
+    scheme = parsed.scheme.lower()
+    if scheme not in {"http", "https"} or not parsed.netloc:
+        return None
+    return f"{scheme}://{parsed.netloc}"
+
+
+def _return_origin_from_referer(referer: str | None) -> str:
+    """Extract the frontend origin from the Referer header.
+
+    ``file://`` is preserved as a sentinel so the result page can explain why
+    an automatic redirect is impossible. Missing/invalid referers yield an
+    empty string.
+    """
+
+    if not referer:
+        return ""
+    value = referer.strip()
+    if value.lower().startswith("file://"):
+        return "file://"
+    return _http_origin(value) or ""
+
+
+def _result_url(order: Order, origin: str) -> str:
     query = urlencode({"order_id": order.id, "token": order.guest_token})
-    url = f"{settings.frontend_url.rstrip('/')}/checkout/result?{query}"
-    return RedirectResponse(url=url, status_code=302)
+    return f"{origin.rstrip('/')}/checkout/result?{query}"
+
+
+def _result_redirect(order: Order, origin: str) -> RedirectResponse:
+    return RedirectResponse(url=_result_url(order, origin), status_code=302)
 
 
 @router.get("/mock/{payment_id}", response_class=HTMLResponse)
-def mock_payment_page(payment_id: str, db: DbSession) -> HTMLResponse:
+def mock_payment_page(payment_id: str, request: Request, db: DbSession) -> HTMLResponse:
     _ensure_mock_provider()
     order = _mock_order(db, payment_id)
-    html = render_template("mock_payment.html", order=order)
+    return_origin = _return_origin_from_referer(request.headers.get("referer"))
+    html = render_template("mock_payment.html", order=order, return_origin=return_origin)
     return HTMLResponse(content=html)
 
 
@@ -59,7 +103,8 @@ def process_mock_payment(
     payment_id: str,
     db: DbSession,
     action: str = Form(...),
-) -> RedirectResponse:
+    return_origin: str = Form(""),
+) -> Response:
     _ensure_mock_provider()
     if action not in {"pay", "reject"}:
         raise APIError(400, "bad_request", "Неизвестное действие оплаты")
@@ -76,7 +121,20 @@ def process_mock_payment(
     )
     if processed is None:  # pragma: no cover - raise_missing makes this unreachable
         raise APIError(404, "not_found", "Платёж не найден")
-    return _result_redirect(processed)
+
+    origin = _http_origin(return_origin)
+    if origin is not None:
+        return _result_redirect(processed, origin)
+
+    result_url = _result_url(processed, settings.frontend_url)
+    html = render_template(
+        "mock_payment_result.html",
+        order=processed,
+        status_label=_STATUS_LABELS.get(processed.status.value, processed.status.value),
+        result_url=result_url,
+        from_file=return_origin.strip().lower().startswith("file://"),
+    )
+    return HTMLResponse(content=html)
 
 
 @router.post("/webhook/yookassa")
