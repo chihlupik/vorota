@@ -57,9 +57,14 @@
     }).format(d).replace(",", "");
   };
 
-  const date = (v) => v ? new Intl.DateTimeFormat("ru-RU", {
-    dateStyle: "long", timeStyle: "short", timeZone: "Europe/Kaliningrad"
-  }).format(new Date(v)) : "Дата уточняется";
+  const date = (v) => {
+    if (!v) return "Дата уточняется";
+    const d = new Date(v);
+    if (Number.isNaN(d.getTime())) return "Дата уточняется";
+    return new Intl.DateTimeFormat("ru-RU", {
+      dateStyle: "long", timeStyle: "short", timeZone: "Europe/Kaliningrad"
+    }).format(d);
+  };
 
   const image = (v) => !v ? "" : (/^https?:\/\//i.test(v) ? v : ORIGIN + v);
   // Backend list endpoints return Page{items,...}; /admin/media and
