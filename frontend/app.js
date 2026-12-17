@@ -66,7 +66,11 @@
     }).format(d);
   };
 
-  const image = (v) => !v ? "" : (/^https?:\/\//i.test(v) ? v : ORIGIN + v);
+  const image = (v) => {
+    if (!v) return "";
+    if (/^(https?:|data:|\/\/)/i.test(v)) return v;
+    return ORIGIN + (v.startsWith("/") ? "" : "/") + v;
+  };
   // Backend list endpoints return Page{items,...}; /admin/media and
   // /me/tickets return plain arrays. Keep tolerating other envelope names.
   const list = (d) => {
