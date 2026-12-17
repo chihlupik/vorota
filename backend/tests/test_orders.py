@@ -490,3 +490,5 @@ def test_mock_payment_renders_confirmation_without_http_origin(
         assert "text/html" in result.headers["content-type"]
         assert current["number"] in result.text
         assert "Оплачен" in result.text
+        assert "Вернуться на страницу результата" not in result.text
+        assert "Вернитесь во вкладку браузера с приложением или закройте эту вкладку оплаты" in result.text

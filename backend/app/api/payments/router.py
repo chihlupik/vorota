@@ -126,12 +126,11 @@ def process_mock_payment(
     if origin is not None:
         return _result_redirect(processed, origin)
 
-    result_url = _result_url(processed, settings.frontend_url)
     html = render_template(
         "mock_payment_result.html",
         order=processed,
         status_label=_STATUS_LABELS.get(processed.status.value, processed.status.value),
-        result_url=result_url,
+        result_url=None,
         from_file=return_origin.strip().lower().startswith("file://"),
     )
     return HTMLResponse(content=html)
