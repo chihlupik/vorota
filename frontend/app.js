@@ -1206,7 +1206,7 @@
     } catch (e) {
       showError(e);
     } finally {
-      delete f.dataset.submitting;
+      f.dataset.submitting = "0";
     }
   });
 
