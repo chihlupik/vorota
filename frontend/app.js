@@ -38,10 +38,11 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
 
-  const money = (n) => {
+  const money = (n, opts = {}) => {
     if (n == null) return "Цена уточняется";
-    if (n === 0) return "Бесплатно";
-    return new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" }).format(n / 100);
+    if (n === 0 && !opts.forceRubles) return "Бесплатно";
+    return new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" })
+      .format(Math.round(n) / 100);
   };
 
   // "дд.мм.гггг чч:мм" in the event timezone, for admin date text inputs.
@@ -279,7 +280,9 @@
     const cover = poster
       ? `<img loading="lazy" src="${esc(poster)}" alt="Афиша: ${esc(e.title)}">`
       : `<div class="poster-placeholder">Афиша скоро появится</div>`;
-    const price = e.is_free ? "Бесплатно" : money(e.min_price_kopecks);
+    const price = e.is_free ? "Бесплатно"
+      : (e.min_price_kopecks == null ? "Цена уточняется"
+         : (e.min_price_kopecks === 0 ? "от 0 ₽" : money(e.min_price_kopecks)));
     return `
       <article class="card">
         <a class="ph" href="#/event/${encodeURIComponent(e.slug)}" aria-label="${esc(e.title)}">
@@ -698,7 +701,7 @@
       app.innerHTML = heading("Заказ " + (o.number || o.id))
         + note("Статус: " + lbl(ORDER_STATUS, o.status))
         + (o.items || []).map(x => `<p>${esc(x.name)} × ${x.quantity} — ${money(x.price_kopecks)}</p>`).join("")
-        + `<p><b>Итого: ${money(o.total_kopecks)}</b></p>`
+        + `<p><b>Итого: ${money(o.total_kopecks, { forceRubles: true })}</b></p>`
         + (o.status === "pending" && o.confirmation_url ? btn(o.confirmation_url, "Перейти к оплате") : "")
         + (o.tickets || []).map(t => ticketCard(t, { showQr: true, guestToken: queryToken })).join("")
         + (o.status === "pending" ? ` <button type="button" class="btn outline" data-cancel="${o.id}">Отменить заказ</button>` : "");
