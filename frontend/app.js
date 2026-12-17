@@ -517,7 +517,14 @@
           </div>
         </div>`;
     } catch (e) {
-      app.innerHTML = heading("Событие не найдено") + note(e.message, "error");
+      if (e.status === 404) {
+        app.innerHTML = heading("Событие не найдено") + note(e.message, "error")
+          + btn("#/afisha", "К афише");
+      } else {
+        app.innerHTML = heading("Не удалось загрузить событие")
+          + note("Проверьте соединение и попробуйте ещё раз. " + e.message, "error")
+          + `<button type="button" class="btn outline" onclick="location.reload()">Повторить</button>`;
+      }
     }
   }
 
