@@ -193,7 +193,7 @@
   function officialPoster(e) { return OFFICIAL_POSTERS.find(p => p.match.test(e.title || ""))?.url || ""; }
 
   function eventCard(e) {
-    const poster = e.cover_url ? image(e.cover_url) : officialPoster(e);
+    const poster = officialPoster(e) || (e.cover_url ? image(e.cover_url) : "");
     const cover = poster
       ? `<img loading="lazy" src="${esc(poster)}" alt="Афиша: ${esc(e.title)}">`
       : `<div class="poster-placeholder">Афиша скоро появится</div>`;
@@ -277,7 +277,12 @@ async function events(params = {}) {
       <div id="home-events" class="grid"><p>Загружаем афишу…</p></div>
       <div style="margin-top:28px">${btn("#/afisha", "Вся афиша")} ${btn("#/about", "О пространстве", "outline")}</div>`;
     try {
-      const all = await events();
+      const fetched = await events();
+      const now = Date.now();
+      const all = fetched.filter(e => {
+        const end = e.date_end ? new Date(e.date_end).getTime() : (e.date_start ? new Date(e.date_start).getTime() : 0);
+        return !end || end >= now;
+      });
       const draw = () => {
         const q = ($("#home-search")?.value || "").trim().toLocaleLowerCase("ru"), type = $("#home-type")?.value || "";
         const filtered = all.filter(e => (!type || e.type === type) && (!q || [e.title,e.subtitle,e.venue].some(v => String(v||"").toLocaleLowerCase("ru").includes(q))));
@@ -625,7 +630,7 @@ async function events(params = {}) {
     const mapImg = "https://static-maps.yandex.ru/1.x/?ll=20.5178%2C54.7167&z=16&size=900%2C420&l=map&pt=20.5178%2C54.7167%2Cpm2rdm";
     app.innerHTML = heading("О нас", "Арт-пространство в исторических Закхаймских воротах.") + `<article class="page about-page">
       <p>«Ворота» — арт-пространство в Калининграде, расположенное в исторических Закхаймских воротах. Здесь проходят выставки, лекции, мастер-классы, встречи и другие культурные события.</p>
-      <a class="map-card" href="${mapUrl}" target="_blank" rel="noopener"><img loading="lazy" src="${mapImg}" alt="Карта расположения Закхаймских ворот, Литовский вал, 61"><span>Открыть в Яндекс Картах ↗</span></a>
+      <a class="map-card" href="${mapUrl}" target="_blank" rel="noopener" aria-label="Открыть расположение Закхаймских ворот в Яндекс Картах"><img loading="lazy" src="${mapImg}" alt="Карта расположения Закхаймских ворот, Литовский вал, 61"><span>Открыть карту и построить маршрут в Яндекс Картах ↗</span></a>
       <h2>История Закхаймских ворот в Кёнигсберге и Калининграде</h2>
       <h3>Ранняя история</h3>
       <p>Закхаймские ворота на нынешнем месте появились в XVII веке при сооружении защитного вала вокруг Кёнигсберга. В 1848–1853 годах вместо прежних деревянных ворот возвели каменное сооружение в его нынешнем архитектурном облике. До 1920-х годов ворота оставались частью оборонительного вала; позднее вал и часть укреплений разобрали, рядом появилась жилая застройка. Во время боёв 1945 года была утрачена черепичная кровля и некоторые декоративные элементы фасада.</p>
@@ -636,7 +641,9 @@ async function events(params = {}) {
       <h3>Ворота без Юры</h3>
       <p>Летом 2015 года проект пережил тяжёлую утрату — погибли Юрий Селивёрстов и Алексей Щагин, стоявшие у истоков пространства. Дальнейшую работу поддержало сообщество, сформировавшееся вокруг «Ворот». Независимые кураторы и Союз фотохудожников продолжали культурную программу и искали способы сохранить площадку.</p>
       <h3>Перезагрузка после временного закрытия</h3>
-      <p>В 2017 году возник кризис, из-за которого пространство временно лишилось доступа в здание. Благодаря поддержке горожан, культурных организаций и региональных властей удалось урегулировать ситуацию. После восстановления помещений «Ворота» вновь открылись 10 февраля 2018 года и продолжили развиваться как локальный культурный центр, площадка выставок, арт-резиденций и встреч городских сообществ.</p>
+      <p>В 2017 году из-за резкого роста арендной платы и накопившихся разногласий возник кризис: 5 июня арендодатель сменил замки, и организация с горожанами временно потеряли доступ в пространство. За месяц при помощи краудфандинга и частных пожертвований удалось погасить задолженность. В ситуацию включились жители города, культурные организации и региональные власти; было согласовано изменение формы собственности объекта и устранение конфликта с арендодателем.</p>
+      <p>Ключи вернулись организации в декабре 2017 года. После восстановления помещений «Ворота» вновь открылись 10 февраля 2018 года. В конце 2018 года завершилась передача объекта в областную собственность и был заключён новый договор аренды. Пространство продолжило развиваться как локальный культурный центр, площадка выставок, арт-резиденций и встреч городских сообществ.</p>
+      <p>В 2018 году в «Воротах» проходили сотни мероприятий, которые посетили тысячи людей. Содержание и развитие исторического здания обеспечивались в том числе внебюджетными средствами Союза фотохудожников и поддержкой сообщества.</p>
       <h3>Новая глава</h3>
       <p>29 сентября 2025 года на общем собрании Союза фотохудожников была избрана новая команда управления. Для пространства начался новый этап.</p>
       <p><a class="link" href="https://vorotagallery.ru/about/history/" target="_blank" rel="noopener">Читать историю на официальном сайте «Ворота» ↗</a></p>
@@ -1103,7 +1110,7 @@ async function events(params = {}) {
         let coverUrl = d.get("cover_url") || null;
         const coverFile = f.elements.cover_file?.files?.[0];
         if (coverFile) {
-          const fd = new FormData(); fd.append("file", coverFile); fd.append("alt", d.get("title") || ""); fd.append("collection", "gallery");
+          const fd = new FormData(); fd.append("file", coverFile); fd.append("alt", d.get("title") || ""); 
           const uploaded = await api("/admin/media", { method: "POST", body: fd });
           coverUrl = uploaded.url || uploaded.file_url || uploaded.path || uploaded.media?.url || coverUrl;
         }
@@ -1170,7 +1177,7 @@ async function events(params = {}) {
         const fd = new FormData();
         fd.append("file", f.elements.file.files[0]);
         fd.append("alt", d.get("alt") || "");
-        fd.append("collection", "gallery");
+        
         await api("/admin/media", { method: "POST", body: fd });
         toast("Файл загружен", "ok");
         location.hash = "#/admin/media";
