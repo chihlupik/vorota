@@ -1154,7 +1154,8 @@
     const nav = $("nav.main");
     if (!nav) return;
     const here = location.hash || "#/";
-    const seg0 = decodeURIComponent(here.replace(/^#\/?/, "").split("?")[0]).split("/")[0];
+    let seg0 = here.replace(/^#\/?/, "").split("?")[0].split("/")[0];
+    try { seg0 = decodeURIComponent(seg0); } catch { /* keep raw */ }
     const aliases = { event: "afisha", order: "me", checkout: "me", password: "me" };
     const target = aliases[seg0] || seg0;
     $$("a", nav).forEach((a) => {
