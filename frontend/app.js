@@ -175,7 +175,10 @@
       headers.set("Content-Type", "application/json");
     }
     const access = getAccess();
-    if (access) headers.set("Authorization", `Bearer ${access}`);
+    // Public endpoints ignore Authorization; do not attach a stale/invalid
+    // access token to them so a broken token cannot break the public catalogue.
+    const PUBLIC_PATHS = /^\/(events|pages|public\/|auth\/)/;
+    if (access && !PUBLIC_PATHS.test(path)) headers.set("Authorization", `Bearer ${access}`);
 
     let res = await fetch(API + path, { ...options, headers });
 
