@@ -7,6 +7,13 @@
   const API = (localStorage.getItem("vorota_api_url") || DEFAULT_API).replace(/\/+$/, "");
   const ORIGIN = API.replace(/\/api\/v1$/, "");
 
+  if (location.protocol === "https:" && API.startsWith("http://")) {
+    console.error(
+      "[vorota] API base is http:// on an https page — all requests will be blocked. " +
+      "Configure an HTTPS API URL via localStorage['vorota_api_url'] or update DEFAULT_API."
+    );
+  }
+
   // ============================================================
   // TYPES
   // ============================================================
