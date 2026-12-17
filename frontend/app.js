@@ -216,9 +216,15 @@
   function ticketCard(t, opts = {}) {
     const tEvent = t.event || {};
     const tType = t.ticket_type || {};
-    const qrBlock = opts.showQr && t.id && getAccess()
+    // Backend serves QR only for an authenticated owner/admin
+    // (GET /tickets/{id}/qr.png requires Bearer). Guests get an explanation and
+    // the public ticket page instead of a button that would always return 401.
+    const canShowQr = !!getAccess();
+    const qrBlock = opts.showQr && t.id && canShowQr
       ? `<button type="button" class="btn small outline" data-qr="${t.id}">Показать QR</button><div id="qr-${t.id}"></div>`
-      : "";
+      : (opts.showQr && opts.guestToken && t.id
+          ? `<p class="note">QR-код билета отправлен на e-mail покупателя. Покажите его из письма или откройте публичную страницу билета.</p>`
+          : "");
     const publicLink = t.code
       ? `<p><a class="link" href="#/t/${encodeURIComponent(t.code)}">Публичная страница билета</a></p>`
       : "";
@@ -445,12 +451,12 @@
   // ============================================================
   // QR
   // ============================================================
-  async function showQr(id) {
+  async function showQr(id, guestToken) {
     try {
-      const headers = { Authorization: "Bearer " + getAccess() };
-      const res = await fetch(API + "/tickets/" + id + "/qr.png", { headers });
-      if (!res.ok) throw new Error("Не удалось загрузить QR-код");
-      const url = URL.createObjectURL(await res.blob());
+      const q = guestToken ? "?token=" + encodeURIComponent(guestToken) : "";
+      const res = await api("/tickets/" + id + "/qr.png" + q);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
       qrUrls.push(url);
       const el = $("#qr-" + id);
       if (el) el.innerHTML = `<img style="width:190px;height:190px;margin:12px auto" alt="QR билета" src="${url}">`;
@@ -598,7 +604,7 @@
         + (o.items || []).map(x => `<p>${esc(x.name)} × ${x.quantity} — ${money(x.price_kopecks)}</p>`).join("")
         + `<p><b>Итого: ${money(o.total_kopecks)}</b></p>`
         + (o.status === "pending" && o.confirmation_url ? btn(o.confirmation_url, "Перейти к оплате") : "")
-        + (o.tickets || []).map(t => ticketCard(t, { showQr: true })).join("")
+        + (o.tickets || []).map(t => ticketCard(t, { showQr: true, guestToken: queryToken })).join("")
         + (o.status === "pending" ? ` <button type="button" class="btn outline" data-cancel="${o.id}">Отменить заказ</button>` : "");
     } catch (e) {
       app.innerHTML = heading("Заказ") + note(e.message, "error");
@@ -621,7 +627,7 @@
         if (!el) return;
         if (o.status === "paid") {
           el.innerHTML = note("Оплата подтверждена. Билеты выпущены.", "success")
-            + (o.tickets || []).map(t => ticketCard(t, { showQr: true })).join("");
+            + (o.tickets || []).map(t => ticketCard(t, { showQr: true, guestToken: guest })).join("");
           stopPolling();
           return;
         }
@@ -1242,7 +1248,7 @@
     if (!el) return;
 
     try {
-      if (el.dataset.qr) { await showQr(el.dataset.qr); return; }
+      if (el.dataset.qr) { await showQr(el.dataset.qr, el.dataset.qrToken || null); return; }
       if (el.dataset.cancel) {
         const guest = JSON.parse(localStorage.getItem("vorota_guest_order") || "null");
         const suffix = guest && String(guest.id) === String(el.dataset.cancel)
