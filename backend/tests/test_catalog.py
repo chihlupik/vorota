@@ -42,6 +42,33 @@ def test_catalog_filters_by_type_and_search(
     assert by_search.json()["items"][0]["title"] == "Вечер джаза"
 
 
+def test_catalog_treats_blank_filters_as_omitted(
+    client: TestClient,
+    event_factory: Callable[..., Any],
+) -> None:
+    event_factory(
+        slug="blank-filters",
+        title="Событие с пустыми фильтрами",
+        ticket_types=[{"name": "Входной", "price_kopecks": 10000}],
+    )
+
+    response = client.get(
+        f"{API}/events",
+        params={
+            "type": "",
+            "price": "",
+            "q": "",
+            "date_from": "",
+            "date_to": "",
+            "sort": "date_asc",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["total"] == 1
+    assert response.json()["items"][0]["slug"] == "blank-filters"
+
+
 def test_catalog_price_filter_and_sorting(
     client: TestClient,
     event_factory: Callable[..., Any],

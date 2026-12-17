@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated
 
 from fastapi import APIRouter
+from pydantic import BeforeValidator
 
 from app.api.deps import DbSession, Pagination
 from app.errors import APIError
@@ -24,15 +26,22 @@ from app.services.time import as_utc
 router = APIRouter(tags=["public"])
 
 
+def _empty_to_none(value: object) -> object:
+    """Treat blank query values (e.g. ``?type=``) as an omitted filter."""
+    if isinstance(value, str) and not value.strip():
+        return None
+    return value
+
+
 @router.get("/events", response_model=Page[EventCard])
 def list_events(
     db: DbSession,
     pages: Pagination,
-    type: EventType | None = None,
-    q: str | None = None,
-    date_from: datetime | None = None,
-    date_to: datetime | None = None,
-    price: PriceFilter | None = None,
+    type: Annotated[EventType | None, BeforeValidator(_empty_to_none)] = None,
+    q: Annotated[str | None, BeforeValidator(_empty_to_none)] = None,
+    date_from: Annotated[datetime | None, BeforeValidator(_empty_to_none)] = None,
+    date_to: Annotated[datetime | None, BeforeValidator(_empty_to_none)] = None,
+    price: Annotated[PriceFilter | None, BeforeValidator(_empty_to_none)] = None,
     sort: EventSort = "date_asc",
 ) -> Page[EventCard]:
     page, page_size = pages
