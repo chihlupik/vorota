@@ -1175,9 +1175,15 @@
   // ============================================================
   // FORMS
   // ============================================================
+  const HANDLED_FORMS = new Set([
+    "order-form", "login-form", "register-form", "forgot-form",
+    "reset-form", "profile-form", "checkin-form",
+    "event-admin-form", "media-form", "ticket-type-form"
+  ]);
+
   document.addEventListener("submit", async (ev) => {
     const f = ev.target;
-    if (!f.id) return;
+    if (!f.id || !HANDLED_FORMS.has(f.id)) return;
     ev.preventDefault();
     if (f.dataset.submitting === "1") return;
     f.dataset.submitting = "1";
@@ -1185,7 +1191,7 @@
     const d = new FormData(f);
     const showError = (e) => {
       const target = $("#order-error") || $("#auth-error") || $("#profile-message")
-        || $("#checkin-result") || $("#reset-message");
+        || $("#admin-form-error") || $("#checkin-result") || $("#reset-message");
       if (target) target.innerHTML = note(e.message, "error");
       else toast(e.message, "err");
     };
