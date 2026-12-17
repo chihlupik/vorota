@@ -1246,8 +1246,6 @@
     if (seg[0] === "gallery") return galleryPage();
     if (seg[0] === "history") return historyPage();
     if (seg[0] === "contacts") return contactsPage();
-    if (seg[0] === "visit") return contactsPage();
-    if (seg[0] === "about") return historyPage();
 
     const pages = {
       organizatoram: "Организаторам",
@@ -2864,8 +2862,6 @@
     if (seg[0] === "gallery") return galleryPage();
     if (seg[0] === "history") return historyPage();
     if (seg[0] === "contacts") return contactsPage();
-    if (seg[0] === "visit") return contactsPage();
-    if (seg[0] === "about") return historyPage();
 
     const pages = {
       organizatoram: "Организаторам",
@@ -4476,8 +4472,6 @@
     if (seg[0] === "gallery") return galleryPage();
     if (seg[0] === "history") return historyPage();
     if (seg[0] === "contacts") return contactsPage();
-    if (seg[0] === "visit") return contactsPage(); // старые ссылки
-    if (seg[0] === "about") return historyPage();  // старые ссылки
 
     const pages = {
       organizatoram: "Организаторам",
