@@ -63,7 +63,7 @@ footer{background:#111;color:#fff;margin-top:40px}footer .in{max-width:var(--wra
 @media(min-width:1920px){:root{--wrap:1600px}body{font-size:17px}.grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:40px 30px}.hero{padding:96px 20px}.sec h2{font-size:40px}.card h3{font-size:22px}.split{grid-template-columns:520px 1fr;gap:60px}}
 @media(min-width:2560px){:root{--wrap:2080px}body{font-size:19px}.grid{grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:48px 36px}.hero{padding:120px 20px}.hero h1{font-size:84px}.sec h2{font-size:48px}.card h3{font-size:26px}.split{grid-template-columns:640px 1fr;gap:80px}.gal{columns:4}}
 
-/* Афиши: показываем оригинальный постер целиком, без обрезки */
+/* ===== АФИШИ: оригинальный постер целиком ===== */
 #app .card .ph{display:flex;align-items:center;justify-content:center;aspect-ratio:700/367;height:auto;min-height:0;background:#f4f4f2;overflow:hidden}
 #app .card .ph img{width:100%;height:100%;max-height:none;object-fit:contain!important;object-position:center;background:#f4f4f2;transform:none!important}
 #app .card .poster-placeholder{width:100%;height:100%;min-height:160px;display:grid;place-items:center;color:#777;background:#f4f4f2}
@@ -76,6 +76,26 @@ footer{background:#111;color:#fff;margin-top:40px}footer .in{max-width:var(--wra
 #app .about-page h2{margin-top:30px}
 @media(max-width:640px){#app .home-tools{grid-template-columns:1fr}}
 
+/* ===== АДМИН-НАВИГАЦИЯ: красный при наведении ===== */
+.admin-nav a:hover,.admin-nav a:focus-visible{color:#e4002b!important}
+.admin-nav a{transition:color .15s}
+
+/* ===== СТРЕЛКИ В NUMBER-ПОЛЯХ УБИРАЕМ ===== */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+
+/* ===== AUTH: ссылки Регистрация / Забыл пароль ===== */
+.auth-links{display:flex;justify-content:space-between;gap:16px;margin:4px 0 18px}
+.auth-links button,.auth-back{background:none;border:0;padding:0;color:#e4002b;font:inherit;font-weight:700;cursor:pointer}
+.auth-links button:hover,.auth-back:hover{text-decoration:underline}
+
+/* ===== ПРЕВЬЮ ОБЛОЖКИ ===== */
+.cover-preview{display:block;max-width:100%;max-height:280px;object-fit:contain;margin-top:12px}
+
+/* ===== ВЫБОР ДАТЫ ===== */
+.date-entry{display:flex;gap:8px;align-items:center}
+.date-entry input[type=date]{max-width:170px}
 </style>
 </head>
 <body>
@@ -162,12 +182,12 @@ footer{background:#111;color:#fff;margin-top:40px}footer .in{max-width:var(--wra
   </div>
   <div class="foot-bottom">Союз фотохудожников · данные и афиши с vorotagallery.ru · демо-прототип</div>
 </footer>
-<div class="lightbox" id="lb" onclick="closeLB && closeLB()">
+<div class="lightbox" id="lb">
   <button class="x">&times;</button>
   <img id="lb-img" alt="">
   <div class="cap" id="lb-cap"></div>
 </div>
 <div class="toast" id="toast"></div>
-<script src="./app.js?v=20261217-4" defer></script>
+<script src="./app.js?v=20261217-5" defer></script>
 </body>
 </html>
