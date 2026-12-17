@@ -1015,7 +1015,8 @@
               <div><label>Лимит на заказ</label><input name="per_order_limit" type="number" min="1" value="6"></div>
               <button class="btn outline small">Добавить</button>
             </form>
-          </details>` : ""}`;
+          </details>` : ""}
+        <div id="admin-form-error" class="note" aria-live="polite"></div>`;
       return;
     }
 
@@ -1067,6 +1068,7 @@
             <div><label>Текст</label><input name="alt"></div>
             <button class="btn">Загрузить</button>
           </form>
+          <div id="admin-form-error" class="note" aria-live="polite"></div>
           <div class="gal" style="margin-top:28px">
             ${items.map(m => `
               <figure>
