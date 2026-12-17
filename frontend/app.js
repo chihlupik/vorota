@@ -202,7 +202,7 @@
       }
     }
 
-    if (res.status === 401 && !path.startsWith("/auth/")) {
+    if (res.status === 401 && !path.startsWith("/auth/") && !hasGuestToken) {
       clearTokens();
       const here = location.hash.slice(1) || "/";
       if (!here.startsWith("/me") && !here.startsWith("/password/")) {
