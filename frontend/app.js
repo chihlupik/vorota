@@ -94,6 +94,28 @@
   // ============================================================
   // API
   // ============================================================
+  // Single-flight refresh: /me fires 4 parallel requests, so an expired access
+  // token used to trigger 4 simultaneous POST /auth/refresh with the same
+  // token. Backend issues a new pair on every refresh, so parallel calls are
+  // wasteful and racy (each response overwrites localStorage).
+  let refreshPromise = null;
+  async function refreshTokensOnce() {
+    if (refreshPromise) return refreshPromise;
+    const rt = getRefresh();
+    if (!rt) return Promise.reject(new Error("no refresh token"));
+    refreshPromise = fetch(API + "/auth/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: rt })
+    }).then(async (rr) => {
+      if (!rr.ok) throw new Error("refresh failed");
+      const pair = await rr.json();
+      setTokens(pair.access_token, pair.refresh_token);
+      return pair;
+    }).finally(() => { refreshPromise = null; });
+    return refreshPromise;
+  }
+
   async function api(path, options = {}) {
     const headers = new Headers(options.headers || {});
     const isFormData = options.body instanceof FormData;
@@ -106,17 +128,11 @@
     let res = await fetch(API + path, { ...options, headers });
 
     if (res.status === 401 && !path.startsWith("/auth/") && getRefresh()) {
-      const rr = await fetch(API + "/auth/refresh", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: getRefresh() })
-      });
-      if (rr.ok) {
-        const pair = await rr.json();
-        setTokens(pair.access_token, pair.refresh_token);
+      try {
+        const pair = await refreshTokensOnce();
         headers.set("Authorization", `Bearer ${pair.access_token}`);
         res = await fetch(API + path, { ...options, headers });
-      } else {
+      } catch {
         clearTokens();
       }
     }
