@@ -1403,6 +1403,7 @@
     try {
       if (el.dataset.qr) { await showQr(el.dataset.qr, el.dataset.qrToken || null); return; }
       if (el.dataset.cancel) {
+        if (!confirm("Отменить заказ? Билеты будут аннулированы.")) return;
         const guest = JSON.parse(localStorage.getItem("vorota_guest_order") || "null");
         const suffix = guest && String(guest.id) === String(el.dataset.cancel)
           ? "?token=" + encodeURIComponent(guest.token) : "";
@@ -1414,6 +1415,12 @@
       if (el.dataset.eventAction) {
         const id = el.dataset.id;
         const action = el.dataset.eventAction;
+        const question = action === "delete"
+          ? "Архивировать событие? Оно исчезнет из афиши."
+          : action === "publish"
+            ? "Опубликовать событие в афише?"
+            : "Снять событие с публикации?";
+        if (!confirm(question)) return;
         if (action === "publish") await api("/admin/events/" + id + "/publish", { method: "POST" });
         if (action === "unpublish") await api("/admin/events/" + id + "/unpublish", { method: "POST" });
         if (action === "delete") await api("/admin/events/" + id, { method: "DELETE" });
@@ -1422,18 +1429,21 @@
         return;
       }
       if (el.dataset.ticketDelete) {
+        if (!confirm("Удалить тип билета?")) return;
         await api("/admin/ticket-types/" + el.dataset.ticketDelete, { method: "DELETE" });
         toast("Тип билета удалён", "ok");
         render();
         return;
       }
       if (el.dataset.refund) {
+        if (!confirm("Оформить возврат по заказу?")) return;
         await api("/admin/orders/" + el.dataset.refund + "/refund", { method: "POST" });
         toast("Возврат оформлен", "ok");
         render();
         return;
       }
       if (el.dataset.mediaDelete) {
+        if (!confirm("Удалить файл из медиатеки?")) return;
         await api("/admin/media/" + el.dataset.mediaDelete, { method: "DELETE" });
         toast("Файл удалён", "ok");
         render();
