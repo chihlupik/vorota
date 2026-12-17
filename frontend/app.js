@@ -38,6 +38,21 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
 
+  // Cyrillic -> Latin transliteration for generating URL-safe slugs.
+  const TRANSLIT = {
+    а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z",
+    и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r",
+    с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh",
+    щ: "sch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya"
+  };
+  const slugify = (value) => String(value ?? "")
+    .toLowerCase()
+    .split("")
+    .map(ch => TRANSLIT[ch] ?? ch)
+    .join("")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
   const money = (n, opts = {}) => {
     if (n == null) return "Цена уточняется";
     if (n === 0 && !opts.forceRubles) return "Бесплатно";
@@ -1008,6 +1023,7 @@
             </div>
           </div>
           <div><label>Место</label><input name="venue" value="${esc(e.venue || "Арт-пространство «Ворота»")}"></div>
+          <div><label>Адрес</label><input name="address" value="${esc(e.address || "Калининград, ул. Литовский вал, 61")}"></div>
           <div><label>Возраст</label><input name="age_limit" value="${esc(e.age_limit || "0+")}"></div>
           <button class="btn">Сохранить событие</button>
         </form>
@@ -1339,9 +1355,13 @@
           if (Number.isNaN(parsed.getTime())) throw new Error("Проверьте дату. Формат: 12.10.2006 или 12.10.2006 18:30.");
           return parsed.toISOString();
         };
+        if (!coverUrl && !id) {
+          coverUrl = "https://picsum.photos/seed/vorota-event/1200/800";
+        }
+        const slug = d.get("slug") || slugify(d.get("title")) || ("event-" + Date.now());
         const body = {
           title: d.get("title"),
-          slug: d.get("slug") || undefined,
+          slug,
           subtitle: d.get("subtitle") || null,
           type: d.get("type"),
           description_html: d.get("description_html"),
@@ -1349,6 +1369,7 @@
           date_start: toIso(d.get("date_start")),
           date_end: toIso(d.get("date_end")),
           venue: d.get("venue"),
+          address: d.get("address") || "Калининград, ул. Литовский вал, 61",
           age_limit: d.get("age_limit")
         };
         const saved = await api(id ? "/admin/events/" + id : "/admin/events", {

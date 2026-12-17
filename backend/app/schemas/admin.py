@@ -30,10 +30,14 @@ class EventAdminCreate(BaseModel):
     subtitle: str | None = Field(default=None, max_length=500)
     type: EventType = EventType.other
     description_html: str = ""
-    cover_url: str = Field(default="", max_length=1024)
+    cover_url: str = Field(
+        default="https://picsum.photos/seed/vorota-event/1200/800", max_length=1024
+    )
     gallery_urls: list[str] = Field(default_factory=list)
     venue: str = Field(min_length=1, max_length=255)
-    address: str = Field(min_length=1, max_length=500)
+    address: str = Field(
+        default="Калининград, ул. Литовский вал, 61", min_length=1, max_length=500
+    )
     date_start: datetime
     date_end: datetime | None = None
     age_limit: str = Field(default="0+", max_length=8)
