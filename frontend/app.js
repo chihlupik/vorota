@@ -137,7 +137,7 @@
       }
     }
 
-    if (res.status === 401) {
+    if (res.status === 401 && !path.startsWith("/auth/")) {
       clearTokens();
       const here = location.hash.slice(1) || "/";
       if (!here.startsWith("/me") && !here.startsWith("/password/")) {
