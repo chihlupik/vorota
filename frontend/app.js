@@ -52,6 +52,36 @@
   const list = (d) => Array.isArray(d) ? d : (d && Array.isArray(d.items) ? d.items : []);
 
   // ============================================================
+  // STATUS LABELS
+  // Values follow backend enums (app/models/enums.py)
+  // ============================================================
+  const ORDER_STATUS = {
+    pending: "Ожидает оплаты",
+    paid: "Оплачен",
+    canceled: "Отменён",
+    expired: "Истёк",
+    refunded: "Возвращён"
+  };
+  const TICKET_STATUS = {
+    issued: "Выпущен",
+    used: "Использован",
+    canceled: "Отменён"
+  };
+  const EVENT_STATUS = {
+    draft: "Черновик",
+    published: "Опубликовано",
+    archived: "В архиве"
+  };
+  const NOTIFY_STATUS = {
+    sent: "Отправлено",
+    failed: "Ошибка",
+    logged: "Записано в журнал"
+  };
+  const NOTIFY_CHANNEL = { email: "E-mail", telegram: "Telegram" };
+
+  const lbl = (map, v) => map[v] || v || "—";
+
+  // ============================================================
   // AUTH STORAGE
   // ============================================================
   const getAccess = () => localStorage.getItem("access_token");
@@ -262,7 +292,7 @@
         <p>${esc(t.holder_name || "")}${tType.name ? ` · ${esc(tType.name)}` : ""}</p>
         <p>${esc(date(tEvent.date_start))}</p>
         ${t.code ? `<p>Код: <b>${esc(t.code)}</b></p>` : ""}
-        <p>Статус: ${esc(t.status || "—")}</p>
+        <p>Статус: ${esc(lbl(TICKET_STATUS, t.status))}</p>
         ${qrBlock}
         ${publicLink}
       </div>`;
@@ -604,7 +634,7 @@
                       <td>${esc(o.number || o.id)}</td>
                       <td>${esc(date(o.created_at))}</td>
                       <td>${money(o.total_kopecks)}</td>
-                      <td>${esc(o.status)}</td>
+                      <td>${esc(lbl(ORDER_STATUS, o.status))}</td>
                       <td>
                         <a class="link" href="#/order/${o.id}">Открыть</a>
                         ${o.status === "pending" ? ` · <button type="button" class="link" data-cancel="${o.id}">Отменить</button>` : ""}
@@ -627,7 +657,7 @@
     try {
       const o = await api("/orders/" + id + (queryToken ? "?token=" + encodeURIComponent(queryToken) : ""));
       app.innerHTML = heading("Заказ " + (o.number || o.id))
-        + note("Статус: " + o.status)
+        + note("Статус: " + lbl(ORDER_STATUS, o.status))
         + (o.items || []).map(x => `<p>${esc(x.name)} × ${x.quantity} — ${money(x.price_kopecks)}</p>`).join("")
         + `<p><b>Итого: ${money(o.total_kopecks)}</b></p>`
         + (o.status === "pending" && o.confirmation_url ? btn(o.confirmation_url, "Перейти к оплате") : "")
@@ -659,7 +689,7 @@
           return;
         }
         if (["canceled", "expired", "refunded"].includes(o.status)) {
-          el.innerHTML = note("Статус заказа: " + o.status, "error");
+          el.innerHTML = note("Статус заказа: " + lbl(ORDER_STATUS, o.status), "error");
           stopPolling();
           return;
         }
@@ -851,7 +881,7 @@
                 <tr>
                   <td>${esc(x.title)}</td>
                   <td>${esc(date(x.date_start))}</td>
-                  <td>${esc(x.status)}</td>
+                  <td>${esc(lbl(EVENT_STATUS, x.status))}</td>
                   <td><a class="link" href="#/admin/event/${x.id}">Изменить</a></td>
                 </tr>`).join("")}</tbody>
             </table>`);
@@ -943,7 +973,7 @@
                 <td>${esc(o.number || o.id)}</td>
                 <td>${esc(o.buyer_name || o.buyer_email)}</td>
                 <td>${money(o.total_kopecks)}</td>
-                <td>${esc(o.status)}</td>
+                <td>${esc(lbl(ORDER_STATUS, o.status))}</td>
                 <td><a class="link" href="#/admin/order/${o.id}">Открыть</a></td>
               </tr>`).join("")}</tbody>
           </table>`);
@@ -957,7 +987,7 @@
       try {
         const o = await api("/admin/orders/" + id);
         app.innerHTML = heading("Заказ " + (o.number || o.id)) + adminNav
-          + `<p class="note" style="margin-bottom:12px">${esc(o.buyer_name)} · ${esc(o.buyer_email)} · ${money(o.total_kopecks)} · ${esc(o.status)}</p>`
+          + `<p class="note" style="margin-bottom:12px">${esc(o.buyer_name)} · ${esc(o.buyer_email)} · ${money(o.total_kopecks)} · ${esc(lbl(ORDER_STATUS, o.status))}</p>`
           + (o.items || []).map(x => `<p>${esc(x.name)} × ${x.quantity}</p>`).join("")
           + (o.tickets || []).map(t => ticketCard(t)).join("")
           + (o.status === "paid" && o.total_kopecks > 0
@@ -999,7 +1029,7 @@
         app.innerHTML = heading("Журнал уведомлений") + adminNav
           + items.map(n => `
             <div class="msg">
-              <b>${esc(n.channel)}</b> → ${esc(n.recipient)} · ${esc(n.template)} · ${esc(n.status)} · ${esc(date(n.created_at))}
+              <b>${esc(lbl(NOTIFY_CHANNEL, n.channel))}</b> → ${esc(n.recipient)} · ${esc(n.template)} · ${esc(lbl(NOTIFY_STATUS, n.status))} · ${esc(date(n.created_at))}
             </div>`).join("");
       } catch (e) {
         app.innerHTML = heading("Уведомления") + adminNav + note(e.message, "error");
@@ -1169,7 +1199,7 @@
         const labels = { ok: "Вход разрешён", already_used: "Билет уже использован", invalid: "Билет не найден", canceled: "Билет отменён" };
         const t = r.ticket;
         $("#checkin-result").innerHTML = note(labels[r.result] || r.result, r.result === "ok" ? "success" : "error")
-          + (t ? `<p style="margin-top:10px"><b>${esc(t.holder_name)}</b> · ${esc(t.event?.title)} · ${esc(t.ticket_type?.name)} · ${esc(t.status)}${t.used_at ? " · " + esc(date(t.used_at)) : ""}</p>` : "");
+          + (t ? `<p style="margin-top:10px"><b>${esc(t.holder_name)}</b> · ${esc(t.event?.title)} · ${esc(t.ticket_type?.name)} · ${esc(lbl(TICKET_STATUS, t.status))}${t.used_at ? " · " + esc(date(t.used_at)) : ""}</p>` : "");
         f.reset();
         return;
       }
