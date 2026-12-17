@@ -7,14 +7,6 @@
   const API = (localStorage.getItem("vorota_api_url") || DEFAULT_API).replace(/\/+$/, "");
   const ORIGIN = API.replace(/\/api\/v1$/, "");
 
-  // NOTE: backend redirects (mock payment, YooKassa return_url, email links)
-  // MUST include "#" before the path, e.g.:
-  //   http://localhost:3000/#/checkout/result?order_id=1&token=abc
-  // This SPA uses hash routing. See CONTRACT_CHANGES.md.
-  //
-  // As a safety net, if the page is opened at a non-hash path AND the server
-  // serves index.html for that path (SPA fallback), we redirect to hash.
-
   // ============================================================
   // TYPES
   // ============================================================
@@ -32,9 +24,6 @@
   // HELPERS
   // ============================================================
   const app = document.querySelector("#app");
-  const uiStyle = document.createElement("style");
-  uiStyle.textContent = ".admin-nav a:hover,.admin-nav a:focus-visible{color:#e4002b!important}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type=number]{-moz-appearance:textfield;appearance:textfield}.auth-links{display:flex;justify-content:space-between;gap:16px;margin:4px 0 18px}.auth-links button,.auth-back{background:none;border:0;padding:0;color:#e4002b;font:inherit;font-weight:700;cursor:pointer}.cover-preview{display:block;max-width:100%;max-height:280px;object-fit:contain;margin-top:12px}.date-entry{display:flex;gap:8px;align-items:center}.date-entry input[type=date]{max-width:170px}.home-tools{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0 24px}.home-tools input,.home-tools select{flex:1;min-width:180px}.map-card{display:block;max-width:760px;margin:24px 0;border-radius:12px;overflow:hidden}.map-card img{display:block;width:100%;height:auto}.map-card span{display:block;padding:12px 16px;background:#e4002b;color:white;font-weight:700}";
-  document.head.appendChild(uiStyle);
 
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
@@ -111,7 +100,6 @@
 
     let res = await fetch(API + path, { ...options, headers });
 
-    // Auto-refresh on 401
     if (res.status === 401 && !path.startsWith("/auth/") && getRefresh()) {
       const rr = await fetch(API + "/auth/refresh", {
         method: "POST",
@@ -241,16 +229,16 @@
   // ============================================================
   // EVENTS
   // ============================================================
-async function events(params = {}) {
-  const raw = { page: "1", page_size: "60", sort: "date_asc", ...params };
-  const q = new URLSearchParams();
-  for (const [k, v] of Object.entries(raw)) {
-    if (v !== "" && v !== null && v !== undefined) {
-      q.set(k, String(v));
+  async function events(params = {}) {
+    const raw = { page: "1", page_size: "60", sort: "date_asc", ...params };
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(raw)) {
+      if (v !== "" && v !== null && v !== undefined) {
+        q.set(k, String(v));
+      }
     }
+    return list(await api("/events?" + q.toString()));
   }
-  return list(await api("/events?" + q.toString()));
-}
 
   // ============================================================
   // PAGES
@@ -273,9 +261,15 @@ async function events(params = {}) {
 
   async function home() {
     app.innerHTML = hero() + heading("Ближайшие события", "Выставки, лекции, мастер-классы и встречи.")
-      + `<div class="home-tools"><input id="home-search" class="search" placeholder="Найти выставку или событие"><select id="home-type" class="search"><option value="">Все разделы</option>${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div>
-      <div id="home-events" class="grid"><p>Загружаем афишу…</p></div>
-      <div style="margin-top:28px">${btn("#/afisha", "Вся афиша")} ${btn("#/about", "О пространстве", "outline")}</div>`;
+      + `<div class="home-tools">
+          <input id="home-search" class="search" placeholder="Найти выставку или событие">
+          <select id="home-type" class="search">
+            <option value="">Все разделы</option>
+            ${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}
+          </select>
+        </div>
+        <div id="home-events" class="grid"><p>Загружаем афишу…</p></div>
+        <div style="margin-top:28px">${btn("#/afisha", "Вся афиша")} ${btn("#/about", "О пространстве", "outline")}</div>`;
     try {
       const fetched = await events();
       const now = Date.now();
@@ -284,13 +278,24 @@ async function events(params = {}) {
         return !end || end >= now;
       });
       const draw = () => {
-        const q = ($("#home-search")?.value || "").trim().toLocaleLowerCase("ru"), type = $("#home-type")?.value || "";
-        const filtered = all.filter(e => (!type || e.type === type) && (!q || [e.title,e.subtitle,e.venue].some(v => String(v||"").toLocaleLowerCase("ru").includes(q))));
+        const q = ($("#home-search")?.value || "").trim().toLocaleLowerCase("ru");
+        const type = $("#home-type")?.value || "";
+        const filtered = all.filter(e =>
+          (!type || e.type === type) &&
+          (!q || [e.title, e.subtitle, e.venue].some(v => String(v || "").toLocaleLowerCase("ru").includes(q)))
+        );
         const el = $("#home-events");
-        if (el) el.innerHTML = filtered.length ? filtered.slice(0,6).map(eventCard).join("") : "<p>По вашему запросу ничего не найдено.</p>";
+        if (el) el.innerHTML = filtered.length
+          ? filtered.slice(0, 6).map(eventCard).join("")
+          : "<p>По вашему запросу ничего не найдено.</p>";
       };
-      $("#home-search")?.addEventListener("input",draw); $("#home-type")?.addEventListener("change",draw); draw();
-    } catch (e) { const el=$("#home-events"); if(el) el.innerHTML=note("Не удалось загрузить события с сервера. "+e.message,"error"); }
+      $("#home-search")?.addEventListener("input", draw);
+      $("#home-type")?.addEventListener("change", draw);
+      draw();
+    } catch (e) {
+      const el = $("#home-events");
+      if (el) el.innerHTML = note("Не удалось загрузить события с сервера. " + e.message, "error");
+    }
   }
 
   // ============================================================
@@ -304,7 +309,7 @@ async function events(params = {}) {
 
     app.innerHTML = heading("Афиша", "Выберите событие и оформите билет онлайн.")
       + `<div class="tabs">${typeButtons}</div>`
-      + `<div class="row" style="margin:18px 0;align-items:center">
+      + `<div class="home-tools" style="margin:18px 0">
           <input id="q" class="search" placeholder="Поиск по названию" value="${esc(afishaState.q)}">
           <select id="price" class="search">
             <option value="">Любая цена</option>
@@ -450,17 +455,25 @@ async function events(params = {}) {
           <h3>Вход</h3>
           <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
           <label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
-          <div class="auth-links"><button type="button" data-auth-mode="register">Регистрация</button><button type="button" data-auth-mode="forgot">Забыл пароль</button></div>
+          <div class="auth-links">
+            <button type="button" data-auth-mode="register">Регистрация</button>
+            <button type="button" data-auth-mode="forgot">Забыл пароль</button>
+          </div>
           <button class="btn">Войти</button>
         </form>
         <form id="register-form" class="stack" ${mode !== "register" ? "hidden" : ""}>
-          <h3>Регистрация</h3><label>Имя<input name="name" required></label><label>E-mail<input name="email" type="email" required></label>
+          <h3>Регистрация</h3>
+          <label>Имя<input name="name" required></label>
+          <label>E-mail<input name="email" type="email" required></label>
           <label>Пароль (от 8 символов)<input name="password" type="password" minlength="8" required></label>
-          <button type="button" class="auth-back" data-auth-mode="login">Вернуться ко входу</button><button class="btn">Зарегистрироваться</button>
+          <button type="button" class="auth-back" data-auth-mode="login">← Вернуться ко входу</button>
+          <button class="btn">Зарегистрироваться</button>
         </form>
         <form id="forgot-form" class="stack" ${mode !== "forgot" ? "hidden" : ""}>
-          <h3>Восстановление пароля</h3><label>E-mail<input name="email" type="email" required></label>
-          <button type="button" class="auth-back" data-auth-mode="login">Вернуться ко входу</button><button class="btn">Отправить ссылку</button>
+          <h3>Восстановление пароля</h3>
+          <label>E-mail<input name="email" type="email" required></label>
+          <button type="button" class="auth-back" data-auth-mode="login">← Вернуться ко входу</button>
+          <button class="btn">Отправить ссылку</button>
         </form>
         <div id="auth-error" class="note">${esc(message)}</div>
       </div>`;
@@ -498,7 +511,8 @@ async function events(params = {}) {
                 <label class="check"><input type="checkbox" name="notify_telegram" ${u.notify_telegram ? "checked" : ""}>Уведомления Telegram</label>
                 <button class="btn">Сохранить профиль</button>
               </form>
-              <div style="margin-top:16px">${telegramBlock}</div><div id="profile-message"></div>
+              <div style="margin-top:16px">${telegramBlock}</div>
+              <div id="profile-message"></div>
             </div>
             <div>
               <h3>Предстоящие билеты</h3>
@@ -630,7 +644,10 @@ async function events(params = {}) {
     const mapImg = "https://static-maps.yandex.ru/1.x/?ll=20.5178%2C54.7167&z=16&size=900%2C420&l=map&pt=20.5178%2C54.7167%2Cpm2rdm";
     app.innerHTML = heading("О нас", "Арт-пространство в исторических Закхаймских воротах.") + `<article class="page about-page">
       <p>«Ворота» — арт-пространство в Калининграде, расположенное в исторических Закхаймских воротах. Здесь проходят выставки, лекции, мастер-классы, встречи и другие культурные события.</p>
-      <a class="map-card" href="${mapUrl}" target="_blank" rel="noopener" aria-label="Открыть расположение Закхаймских ворот в Яндекс Картах"><img loading="lazy" src="${mapImg}" alt="Карта расположения Закхаймских ворот, Литовский вал, 61"><span>Открыть карту и построить маршрут в Яндекс Картах ↗</span></a>
+      <a class="map-card" href="${mapUrl}" target="_blank" rel="noopener" aria-label="Открыть расположение Закхаймских ворот в Яндекс Картах">
+        <img loading="lazy" src="${mapImg}" alt="Карта расположения Закхаймских ворот, Литовский вал, 61">
+        <span>Открыть карту и построить маршрут в Яндекс Картах ↗</span>
+      </a>
       <h2>История Закхаймских ворот в Кёнигсберге и Калининграде</h2>
       <h3>Ранняя история</h3>
       <p>Закхаймские ворота на нынешнем месте появились в XVII веке при сооружении защитного вала вокруг Кёнигсберга. В 1848–1853 годах вместо прежних деревянных ворот возвели каменное сооружение в его нынешнем архитектурном облике. До 1920-х годов ворота оставались частью оборонительного вала; позднее вал и часть укреплений разобрали, рядом появилась жилая застройка. Во время боёв 1945 года была утрачена черепичная кровля и некоторые декоративные элементы фасада.</p>
@@ -765,11 +782,24 @@ async function events(params = {}) {
           <label>Подзаголовок<input name="subtitle" value="${esc(e.subtitle || "")}"></label>
           <label>Тип<select name="type">${typeOptions}</select></label>
           <label>Описание события<textarea name="description_html" rows="7">${esc(e.description_html || "")}</textarea></label>
-          <label>Обложка — загрузить фотографию<input name="cover_file" type="file" accept="image/jpeg,image/png,image/webp"></label><img id="cover-preview" class="cover-preview" alt="Предпросмотр обложки" ${e.cover_url ? `src="${esc(image(e.cover_url))}"` : "hidden"}><input type="hidden" name="cover_url" value="${esc(e.cover_url || "")}">
-          <label>Дата начала</label><div class="date-entry"><input name="date_start" type="text" placeholder="дд.мм.гггг или дд.мм.гггг чч:мм" required value="${esc(e.date_start ? new Date(e.date_start).toLocaleString("ru-RU", {year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).replace(",", "") : "")}"><input type="date" aria-label="Выбрать дату начала" data-date-picker="date_start"></div>
-          <label>Дата окончания</label><div class="date-entry"><input name="date_end" type="text" placeholder="дд.мм.гггг или дд.мм.гггг чч:мм" value="${esc(e.date_end ? new Date(e.date_end).toLocaleString("ru-RU", {year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).replace(",", "") : "")}"><input type="date" aria-label="Выбрать дату окончания" data-date-picker="date_end"></div>
+          <label>Обложка — загрузить фотографию
+            <input name="cover_file" type="file" accept="image/jpeg,image/png,image/webp">
+          </label>
+          <img id="cover-preview" class="cover-preview" alt="Предпросмотр обложки" ${e.cover_url ? `src="${esc(image(e.cover_url))}"` : "hidden"}>
+          <input type="hidden" name="cover_url" value="${esc(e.cover_url || "")}">
+          <label>Дата начала</label>
+          <div class="date-entry">
+            <input name="date_start" type="text" placeholder="дд.мм.гггг или дд.мм.гггг чч:мм" required
+              value="${esc(e.date_start ? new Date(e.date_start).toLocaleString("ru-RU", {year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).replace(",", "") : "")}">
+            <input type="date" aria-label="Выбрать дату начала" data-date-picker="date_start">
+          </div>
+          <label>Дата окончания</label>
+          <div class="date-entry">
+            <input name="date_end" type="text" placeholder="дд.мм.гггг или дд.мм.гггг чч:мм"
+              value="${esc(e.date_end ? new Date(e.date_end).toLocaleString("ru-RU", {year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).replace(",", "") : "")}">
+            <input type="date" aria-label="Выбрать дату окончания" data-date-picker="date_end">
+          </div>
           <label>Место<input name="venue" value="${esc(e.venue || "Арт-пространство «Ворота»")}"></label>
-          
           <label>Возраст<input name="age_limit" value="${esc(e.age_limit || "0+")}"></label>
           <button class="btn">Сохранить событие</button>
         </form>
@@ -828,54 +858,6 @@ async function events(params = {}) {
       } catch (e) {
         app.innerHTML = heading("Заказ") + adminNav + note(e.message, "error");
       }
-      return;
-    }
-
-    if (tab === "pages") {
-      try {
-        const items = list(await api("/admin/pages"));
-        app.innerHTML = heading("CMS — страницы") + adminNav
-          + btn("#/admin/page/new-page", "Создать страницу")
-          + `<table>
-              <thead><tr><th>Slug</th><th>Заголовок</th><th>Статус</th><th></th></tr></thead>
-              <tbody>${items.map(p => `
-                <tr>
-                  <td>${esc(p.slug)}</td>
-                  <td>${esc(p.title)}</td>
-                  <td>${esc(p.status)}</td>
-                  <td><a class="link" href="#/admin/page/${encodeURIComponent(p.slug)}">Редактировать</a></td>
-                </tr>`).join("")}</tbody>
-            </table>`;
-      } catch (e) {
-        app.innerHTML = heading("CMS") + adminNav + note(e.message, "error");
-      }
-      return;
-    }
-
-    if (tab === "page") {
-      let p = { slug: id, title: "", content_html: "", status: "published" };
-      if (id !== "new-page") {
-        try {
-          p = await api("/admin/pages/" + encodeURIComponent(id));
-        } catch (e) {
-          app.innerHTML = heading("Страница") + adminNav + note(e.message, "error");
-          return;
-        }
-      }
-      app.innerHTML = heading("Страница CMS") + adminNav + `
-        <form id="page-admin-form" class="stack" style="max-width:760px">
-          <input type="hidden" name="original_slug" value="${esc(id)}">
-          <label>Slug<input name="slug" required value="${esc(p.slug || "")}"></label>
-          <label>Заголовок<input name="title" required value="${esc(p.title || "")}"></label>
-          <label>Содержимое страницы<textarea name="content_html" rows="12">${esc((p.content_html || "").replace(/<\/?p\s*>/gi, ""))}</textarea></label>
-          <label>Статус
-            <select name="status">
-              <option value="published" ${p.status === "published" ? "selected" : ""}>Опубликована</option>
-              <option value="draft" ${p.status === "draft" ? "selected" : ""}>Черновик</option>
-            </select>
-          </label>
-          <button class="btn">Сохранить</button>
-        </form>`;
       return;
     }
 
@@ -1110,7 +1092,9 @@ async function events(params = {}) {
         let coverUrl = d.get("cover_url") || null;
         const coverFile = f.elements.cover_file?.files?.[0];
         if (coverFile) {
-          const fd = new FormData(); fd.append("file", coverFile); fd.append("alt", d.get("title") || ""); 
+          const fd = new FormData();
+          fd.append("file", coverFile);
+          fd.append("alt", d.get("title") || "");
           const uploaded = await api("/admin/media", { method: "POST", body: fd });
           coverUrl = uploaded.url || uploaded.file_url || uploaded.path || uploaded.media?.url || coverUrl;
         }
@@ -1118,16 +1102,22 @@ async function events(params = {}) {
           if (!value) return null;
           const v = value.trim();
           const ru = v.match(/^(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{2}):(\d{2}))?$/);
-          if (ru) return new Date(Number(ru[3]), Number(ru[2])-1, Number(ru[1]), Number(ru[4] || 12), Number(ru[5] || 0)).toISOString();
+          if (ru) return new Date(Number(ru[3]), Number(ru[2]) - 1, Number(ru[1]), Number(ru[4] || 12), Number(ru[5] || 0)).toISOString();
           const parsed = new Date(v);
           if (Number.isNaN(parsed.getTime())) throw new Error("Проверьте дату. Формат: 12.10.2006 или 12.10.2006 18:30.");
           return parsed.toISOString();
         };
         const body = {
-          title: d.get("title"), slug: d.get("slug") || undefined, subtitle: d.get("subtitle") || null,
-          type: d.get("type"), description_html: d.get("description_html"), cover_url: coverUrl,
-          date_start: toIso(d.get("date_start")), date_end: toIso(d.get("date_end")),
-          venue: d.get("venue"), age_limit: d.get("age_limit")
+          title: d.get("title"),
+          slug: d.get("slug") || undefined,
+          subtitle: d.get("subtitle") || null,
+          type: d.get("type"),
+          description_html: d.get("description_html"),
+          cover_url: coverUrl,
+          date_start: toIso(d.get("date_start")),
+          date_end: toIso(d.get("date_end")),
+          venue: d.get("venue"),
+          age_limit: d.get("age_limit")
         };
         const saved = await api(id ? "/admin/events/" + id : "/admin/events", {
           method: id ? "PATCH" : "POST",
@@ -1155,29 +1145,10 @@ async function events(params = {}) {
         return;
       }
 
-      if (f.id === "page-admin-form") {
-        const slug = d.get("slug");
-        const original = d.get("original_slug");
-        const body = {
-          slug,
-          title: d.get("title"),
-          content_html: d.get("content_html"),
-          status: d.get("status")
-        };
-        await api(original === "new-page" ? "/admin/pages" : "/admin/pages/" + encodeURIComponent(original), {
-          method: original === "new-page" ? "POST" : "PATCH",
-          body: JSON.stringify(body)
-        });
-        toast("Страница сохранена", "ok");
-        location.hash = "#/admin/pages";
-        return;
-      }
-
       if (f.id === "media-form") {
         const fd = new FormData();
         fd.append("file", f.elements.file.files[0]);
         fd.append("alt", d.get("alt") || "");
-        
         await api("/admin/media", { method: "POST", body: fd });
         toast("Файл загружен", "ok");
         location.hash = "#/admin/media";
@@ -1270,17 +1241,48 @@ async function events(params = {}) {
   // ============================================================
   document.addEventListener("change", (ev) => {
     const el = ev.target;
-    if (el.name === "cover_file") { const file=el.files&&el.files[0], preview=$("#cover-preview"); if(file&&preview){preview.src=URL.createObjectURL(file);preview.hidden=false;} }
+    if (el.name === "cover_file") {
+      const file = el.files && el.files[0];
+      const preview = $("#cover-preview");
+      if (file && preview) {
+        preview.src = URL.createObjectURL(file);
+        preview.hidden = false;
+      }
+    }
     if (el.matches("[data-date-picker]")) {
-      const target=document.querySelector(`[name="${el.dataset.datePicker}"]`);
-      if(target&&el.value){const [y,m,d]=el.value.split("-");const time=(target.value.match(/\s+(\d{2}:\d{2})$/)||[])[1];target.value=`${d}.${m}.${y}${time?" "+time:""}`;}
+      const target = document.querySelector(`[name="${el.dataset.datePicker}"]`);
+      if (target && el.value) {
+        const [y, m, d] = el.value.split("-");
+        const time = (target.value.match(/\s+(\d{2}:\d{2})$/) || [])[1];
+        target.value = `${d}.${m}.${y}${time ? " " + time : ""}`;
+      }
     }
   });
 
+  // Lightbox для галереи
+  const lb = document.getElementById("lb");
+  if (lb) {
+    lb.addEventListener("click", (e) => {
+      if (e.target === lb || e.target.classList.contains("x")) lb.classList.remove("on");
+    });
+    document.addEventListener("click", (e) => {
+      const fig = e.target.closest(".gal figure");
+      if (!fig) return;
+      const img = fig.querySelector("img");
+      const cap = fig.querySelector("figcaption");
+      const lbImg = document.getElementById("lb-img");
+      const lbCap = document.getElementById("lb-cap");
+      if (img && lbImg) {
+        lbImg.src = img.src;
+        lbImg.alt = img.alt;
+        if (lbCap) lbCap.textContent = cap ? cap.textContent : "";
+        lb.classList.add("on");
+      }
+    });
+  }
+
   window.addEventListener("hashchange", render);
 
-  // Safety net: только для http/https и только для известных путей (SPA fallback).
-  // Для file:// всегда запускаем render() напрямую.
   const isHttp = location.protocol === "http:" || location.protocol === "https:";
   const knownSpaPath = /^\/(checkout\/result|t\/|password\/reset)/;
   if (isHttp && !location.hash && knownSpaPath.test(location.pathname)) {
