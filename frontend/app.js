@@ -1401,12 +1401,16 @@
         preview.hidden = false;
       }
     }
-    if (el.matches("[data-date-picker]")) {
-      const target = document.querySelector(`[name="${el.dataset.datePicker}"]`);
-      if (target && el.value) {
+    if (el.matches("[data-date-picker]") && el.value) {
+      const wrap = el.closest(".date-entry");
+      const target = wrap?.querySelector("input[name]")
+        || document.querySelector(`[name="${el.dataset.datePicker}"]`);
+      if (target) {
         const [y, m, d] = el.value.split("-");
-        const time = (target.value.match(/\s+(\d{2}:\d{2})$/) || [])[1];
-        target.value = `${d}.${m}.${y}${time ? " " + time : ""}`;
+        const time = (target.value.match(/(\d{2}):(\d{2})/) || [])[1]
+          ? target.value.match(/(\d{2}):(\d{2})/).slice(1)
+          : ["12", "00"];
+        target.value = `${d}.${m}.${y} ${time[0]}:${time[1]}`;
       }
     }
   });
