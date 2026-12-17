@@ -1222,7 +1222,8 @@
 
   document.addEventListener("submit", async (ev) => {
     const f = ev.target;
-    if (!f.id || !HANDLED_FORMS.has(f.id)) return;
+    const formId = f.getAttribute("id");
+    if (!formId || !HANDLED_FORMS.has(formId)) return;
     ev.preventDefault();
     if (f.dataset.submitting === "1") return;
     f.dataset.submitting = "1";
@@ -1236,7 +1237,7 @@
     };
 
     try {
-      if (f.id === "order-form") {
+      if (formId === "order-form") {
         const items = $$("[data-ticket]", f)
           .map(x => ({ ticket_type_id: Number(x.dataset.ticket), quantity: Number(x.value) }))
           .filter(x => x.quantity > 0);
@@ -1256,8 +1257,8 @@
         return;
       }
 
-      if (f.id === "login-form" || f.id === "register-form") {
-        const isLogin = f.id === "login-form";
+      if (formId === "login-form" || f.id === "register-form") {
+        const isLogin = formId === "login-form";
         const body = isLogin
           ? { email: d.get("email"), password: d.get("password") }
           : { name: d.get("name"), email: d.get("email"), password: d.get("password") };
@@ -1272,13 +1273,13 @@
         return;
       }
 
-      if (f.id === "forgot-form") {
+      if (formId === "forgot-form") {
         await api("/auth/password/forgot", { method: "POST", body: JSON.stringify({ email: d.get("email") }) });
         $("#auth-error").innerHTML = note("Если аккаунт существует, инструкция отправлена на e-mail.", "success");
         return;
       }
 
-      if (f.id === "reset-form") {
+      if (formId === "reset-form") {
         await api("/auth/password/reset", {
           method: "POST",
           body: JSON.stringify({ token: d.get("token"), new_password: d.get("new_password") })
@@ -1287,7 +1288,7 @@
         return;
       }
 
-      if (f.id === "profile-form") {
+      if (formId === "profile-form") {
         await api("/me", {
           method: "PATCH",
           body: JSON.stringify({
@@ -1301,7 +1302,7 @@
         return;
       }
 
-      if (f.id === "checkin-form") {
+      if (formId === "checkin-form") {
         const r = await api("/admin/check-in", { method: "POST", body: JSON.stringify({ code: d.get("code") }) });
         const labels = { ok: "Вход разрешён", already_used: "Билет уже использован", invalid: "Билет не найден", canceled: "Билет отменён" };
         const t = r.ticket;
@@ -1311,7 +1312,7 @@
         return;
       }
 
-      if (f.id === "event-admin-form") {
+      if (formId === "event-admin-form") {
         const id = d.get("id");
         let coverUrl = d.get("cover_url") || null;
         const coverFile = f.elements.cover_file?.files?.[0];
@@ -1359,7 +1360,7 @@
         return;
       }
 
-      if (f.id === "ticket-type-form") {
+      if (formId === "ticket-type-form") {
         const id = d.get("event_id");
         const body = {
           name: d.get("name"),
@@ -1373,7 +1374,7 @@
         return;
       }
 
-      if (f.id === "media-form") {
+      if (formId === "media-form") {
         const fd = new FormData();
         fd.append("file", f.elements.file.files[0]);
         fd.append("alt", d.get("alt") || "");
