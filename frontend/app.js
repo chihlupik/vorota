@@ -86,8 +86,6 @@
     if (/^(https?:|data:|\/\/)/i.test(v)) return v;
     return ORIGIN + (v.startsWith("/") ? "" : "/") + v;
   };
-  // Backend list endpoints return Page{items,...}; /admin/media and
-  // /me/tickets return plain arrays. Keep tolerating other envelope names.
   const list = (d) => {
     if (!d) return [];
     if (Array.isArray(d)) return d;
@@ -99,7 +97,6 @@
 
   // ============================================================
   // STATUS LABELS
-  // Values follow backend enums (app/models/enums.py)
   // ============================================================
   const ORDER_STATUS = {
     pending: "Ожидает оплаты",
@@ -170,10 +167,6 @@
   // ============================================================
   // API
   // ============================================================
-  // Single-flight refresh: /me fires 4 parallel requests, so an expired access
-  // token used to trigger 4 simultaneous POST /auth/refresh with the same
-  // token. Backend issues a new pair on every refresh, so parallel calls are
-  // wasteful and racy (each response overwrites localStorage).
   let refreshPromise = null;
   async function refreshTokensOnce() {
     if (refreshPromise) return refreshPromise;
@@ -199,8 +192,6 @@
       headers.set("Content-Type", "application/json");
     }
     const access = getAccess();
-    // Public endpoints ignore Authorization; do not attach a stale/invalid
-    // access token to them so a broken token cannot break the public catalogue.
     const PUBLIC_PATHS = /^\/(events|pages|public\/|auth\/)/;
     if (access && !PUBLIC_PATHS.test(path)) headers.set("Authorization", `Bearer ${access}`);
 
@@ -264,8 +255,6 @@
   function logout(redirect = true) {
     clearTokens();
     if (redirect) {
-      // Setting the same hash does not fire hashchange, so #/me must be
-      // re-rendered explicitly.
       if (location.hash === "#/me") render();
       else location.hash = "#/me";
     }
@@ -289,8 +278,6 @@
     return `<a class="btn ${cls}" href="${esc(safe)}">${esc(label)}</a>`;
   }
 
-  // External links come from the API (event.external_links). Only http(s) is
-  // allowed so a compromised/malformed record cannot inject javascript:.
   function externalLink(l) {
     const s = String(l.url || "");
     const safe = /^https?:\/\//i.test(s) ? s : "#";
@@ -340,12 +327,9 @@
   function ticketCard(t, opts = {}) {
     const tEvent = t.event || {};
     const tType = t.ticket_type || {};
-    // Backend serves QR only for an authenticated owner/admin
-    // (GET /tickets/{id}/qr.png requires Bearer). Guests get an explanation and
-    // the public ticket page instead of a button that would always return 401.
     const canShowQr = !!getAccess();
     const qrBlock = opts.showQr && t.id && canShowQr
-      ? `<button type="button" class="btn small outline" data-qr="${t.id}">Показать QR</button><div id="qr-${t.id}"></div>`
+      ? `<button type="button" class="btn small outline" data-qr="${t.id}"${opts.guestToken ? ` data-qr-token="${esc(opts.guestToken)}"` : ""}>Показать QR</button><div id="qr-${t.id}"></div>`
       : (opts.showQr && opts.guestToken && t.id
           ? `<p class="note">QR-код билета отправлен на e-mail покупателя. Покажите его из письма или откройте публичную страницу билета.</p>`
           : "");
@@ -390,7 +374,7 @@
           <p>Арт-пространство в исторических Закхаймских воротах. Выставки, лекции, музыка и новые впечатления.</p>
           <div class="cta">
             ${btn("#/afisha", "Смотреть афишу")}
-            ${btn("#/visit", "Как нас найти", "woutline")}
+            ${btn("#/contacts", "Как нас найти", "woutline")}
           </div>
         </div>
       </section>
@@ -654,6 +638,9 @@
 
         <div id="auth-error" class="note" aria-live="polite" style="margin-top:16px">${message ? note(message, "error") : ""}</div>
       </div>`;
+    // Focus first visible field
+    const active = app.querySelector("form.stack:not([hidden]) input");
+    if (active) active.focus();
   }
 
   // ============================================================
@@ -700,7 +687,7 @@
           </div>
           <details style="margin-top:24px">
             <summary>Прошедшие билеты (${past.length})</summary>
-            ${past.length ? past.map(t => ticketCard(t, { showQr: true })).join("") : `<p class="note">Нет прошедших билетов.</p>`}
+            ${past.length ? past.map(t => ticketCard(t, { showQr: false })).join("") : `<p class="note">Нет прошедших билетов.</p>`}
           </details>
           <details>
             <summary>Заказы (${orders.length})</summary>
@@ -834,57 +821,91 @@
   }
 
   // ============================================================
-  // ABOUT
+  // HISTORY
   // ============================================================
-  function aboutPage() {
-    const mapUrl = "https://yandex.ru/maps/?ll=20.5178%2C54.7167&z=16&text=" + encodeURIComponent("Калининград, улица Литовский Вал, 61");
-    const mapImg = "https://static-maps.yandex.ru/1.x/?ll=20.5178%2C54.7167&z=16&size=900%2C420&l=map&pt=20.5178%2C54.7167%2Cpm2rdm";
-    app.innerHTML = heading("О нас", "Арт-пространство в исторических Закхаймских воротах.") + `<article class="page about-page">
-      <p>«Ворота» — арт-пространство в Калининграде, в исторических Закхаймских воротах. Здесь проходят выставки, лекции, мастер-классы и встречи.</p>
-      <a class="map-card" href="${mapUrl}" target="_blank" rel="noopener" aria-label="Открыть расположение Закхаймских ворот в Яндекс Картах">
-        <img loading="lazy" src="${mapImg}" alt="Карта расположения Закхаймских ворот, Литовский вал, 61">
-        <span>Открыть карту и построить маршрут ↗</span>
-      </a>
-      <h2>История Закхаймских ворот</h2>
+  function historyPage() {
+    app.innerHTML = heading("История Закхаймских ворот", "Кёнигсберг и Калининград") + `<article class="page about-page">
+      <p>Закхаймские ворота — объект культурного наследия федерального значения и дом арт-пространства «Ворота» с 2013 года. Ниже — история места по материалам официального сайта.</p>
 
       <details open>
         <summary>Ранняя история</summary>
-        <p>Закхаймские ворота на нынешнем месте появились в XVII веке при сооружении защитного вала вокруг Кёнигсберга. В 1848–1853 годах вместо прежних деревянных ворот возвели каменное сооружение в его нынешнем архитектурном облике. До 1920-х годов ворота оставались частью оборонительного вала; позднее вал и часть укреплений разобрали, рядом появилась жилая застройка. Во время боёв 1945 года была утрачена черепичная кровля и некоторые декоративные элементы фасада.</p>
+        <p>Закхаймские ворота на нынешнем месте появились ещё в XVII веке при сооружении защитного вала вокруг Кёнигсберга. В 1848–1853 годах, вместо прежних деревянных ворот в ходе реконструкции вального кольца, были возведены ворота в их сегодняшнем виде. До двадцатых годов XX века ворота являлись частью вала. Движение осуществлялось через створ, пока вал и часть оборонительных сооружений, примыкающих к воротам, не были демонтированы.</p>
+        <p>На месте вала в тридцатые годы к воротам был пристроен жилой дом, ров перед воротами существенно засыпан, а вместо раздвижного моста через него сооружён обычный.</p>
+        <p>При боевых действиях в 1945 году скатная кровля с черепичным покрытием, возведённая на воротах после демонтажа вала, была утрачена. Как, впоследствии, орёл над входом и барельефы в медальонах на фасаде со стороны города.</p>
       </details>
 
       <details>
         <summary>Наше время</summary>
-        <p>В советский и ранний постсоветский периоды здание использовали нерегулярно: здесь размещались склад, магазин стройматериалов, гараж и спортзал. В 2006 году частично отреставрировали фасад и кровлю, а в 2007 году Закхаймские ворота поставили на государственный учёт как объект культурного наследия федерального значения. До 2013 года здание практически пустовало.</p>
+        <p>Советское и раннее постсоветское время характеризуется несистематическим использованием ворот. Они были складом, магазином стройматериалов, гаражом системы городского хозяйства, спортзалом и т.п. Большую часть времени объект никак регулярно не эксплуатировался и захламлялся. Примыкающий жилой дом к девяностым годам двадцатого века также достиг полуруинированного заброшенного состояния.</p>
+        <p>На волне подготовки 750-летия города Закхаймские ворота были переданы в федеральную собственность в лице региональной структуры Росстандарта (в то время Ростехрегулирования). Из средств федерального бюджета в 2006 году частично был отреставрирован фасад и отремонтирована кровля, а в 2007 году ворота были поставлены на государственный учёт как объект культурного наследия федерального значения. Предметом государственной охраны определены фасад и внешний архитектурный облик объекта.</p>
+        <p>Бюджетным учреждением, осуществлявшим оперативное управление объектом, тогда озвучивались планы создания в воротах музея мер и весов. Но за следующие семь лет ничего в данном направлении сделано не было, и ворота пустовали вплоть до 2013 года, когда они впервые открылись для горожан в ревитализованном, привычном сегодня состоянии.</p>
       </details>
 
       <details>
         <summary>Создание арт-пространства</summary>
-        <p>В 2012 году Союз фотохудожников Калининграда начал общественную ревитализацию здания. Весной 2013 года арт-пространство «Ворота» открылось для горожан. В 2014 году рядом был устроен сад, а к середине 2015 года благодаря инициативе калининградцев преобразились внутренние помещения: появились окна, входная арка, отремонтированные полы и зона кафе.</p>
+        <p>В 2012 году руководитель калининградской общественной организации фотохудожников Юрий Селивёрстов искал пространство для нового культурного развития. Юрия связывала крепкая дружба с Алексеем Щагиным, связанным по работе с Закхаймскими воротами. В итоге выбор пал именно на них. Организация фотохудожников заключила договор аренды, и начался процесс общественной ревитализации пространства.</p>
+        <p>Юрий был значимым, ярким человеком в регионе, способным искать и вдохновлять единомышленников. Их было много и среди активной молодёжи, и среди культурного сообщества города. С помощью его команды расчистка и подготовка помещений были завершены к весне 2013 года. Арт-пространство «Ворота» открыло свои двери для выставок и других культурных мероприятий, а в 2014 году в прилегающем к Воротам сквере на благотворительные средства был устроен сад.</p>
+        <p>За счёт привлечения внебюджетных ресурсов и энергии инициативных калининградцев к середине 2015 года удалось кардинально изменить внутренний облик ворот: появились нормальные окна и входная арка, были отремонтированы полы и сооружена зона кафе. Также объект стал оборудован отоплением и другими внутренними коммуникациями.</p>
+        <p>Ворота превратились в место проведения множества событий локального культурного значения. На площадке выросло поколение менеджеров культуры и кураторов.</p>
       </details>
 
       <details>
         <summary>Ворота без Юры</summary>
-        <p>Летом 2015 года проект пережил тяжёлую утрату — погибли Юрий Селивёрстов и Алексей Щагин, стоявшие у истоков пространства. Дальнейшую работу поддержало сообщество, сформировавшееся вокруг «Ворот». Независимые кураторы и Союз фотохудожников продолжали культурную программу и искали способы сохранить площадку.</p>
+        <p>Летом 2015 года страшная трагедия унесла жизни Юрия Селивёрстова и Алексея Щагина. Проект лёг на плечи сообщества, возникшего в Воротах. Менеджерские функции в Воротах с того времени стали выполнять независимые кураторы: Дмитрий Селин, Евгений Макархин, Егор Лучшев, Павел Платон, Кристина Черёмушкина и другие активные калининградцы. Они тесно взаимодействовали с новым руководством организации фотохудожников в лице Ольги Юрицыной.</p>
+        <p>Вопреки пережитой трагедии и прогрессирующему экономическому кризису, жизнь в Воротах продолжала бурлить ещё год. Слово «Арт-ворота» прочно вошло в городской словарь.</p>
+        <p>После очередной ежегодной оценки в сентябре 2016 года оказалось, что стоимость аренды с 01.01.2017 года для организации фотохудожников вырастет единовременно в три раза (с 25 до 75 тысяч рублей). Накануне нового 2017 года команда независимых кураторов покинула проект.</p>
+        <p>Менеджерские функции легли на председателя организации Ольгу Юрицыну. К сожалению, ситуация быстро обострялась. Накопленный к концу весны 2017 года долг организации вместе с категоричной позицией арендодателя, желавшего ликвидировать арт-пространство, создали остро кризисную и практически неразрешимую ситуацию вокруг «Ворот».</p>
+        <p>Тем не менее фотохудожники при поддержке всего сообщества нашли в себе силы для кардинальных внутренних изменений в организации. Главное было сохранить Ворота как популярную и влиятельную региональную культурную площадку. Для проведения переговоров с арендодателем, разрешения кризиса отношений и отладки работы пространства в члены организации были приняты Анна Карпенко и Андрей Иванов. Анна Карпенко была избрана руководителем организации.</p>
+        <p>Переговорный антикризисный план, несмотря на ощутимое быстрое сокращение задолженности за аренду, не сработал. Пятого июня 2017 года арендодатель силовым способом, заменив замки, лишил организацию и горожан доступа в пространство. Началось открытое публичное противостояние между организацией фотохудожников и городскими культурными сообществами с одной стороны и арендодателем — с другой.</p>
+        <p>За следующий месяц, при закрытых дверях пространства, благодаря краудфандингу и частным пожертвованиям, удалось полностью ликвидировать задолженность за аренду. Однако вопрос прочно завис в мёртвой точке, пока в конфликт не вмешались представители государства.</p>
       </details>
 
       <details>
-        <summary>Перезагрузка после временного закрытия</summary>
-        <p>В 2017 году из-за резкого роста арендной платы и накопившихся разногласий возник кризис: 5 июня арендодатель сменил замки, и организация с горожанами временно потеряли доступ в пространство. За месяц при помощи краудфандинга и частных пожертвований удалось погасить задолженность. В ситуацию включились жители города, культурные организации и региональные власти; было согласовано изменение формы собственности объекта и устранение конфликта с арендодателем.</p>
-        <p>Ключи вернулись организации в декабре 2017 года. После восстановления помещений «Ворота» вновь открылись 10 февраля 2018 года. В конце 2018 года завершилась передача объекта в областную собственность и был заключён новый договор аренды.</p>
-        <p>В 2018 году в «Воротах» проходили сотни мероприятий, которые посетили тысячи людей. Содержание и развитие исторического здания обеспечивались в том числе внебюджетными средствами Союза фотохудожников и поддержкой сообщества.</p>
+        <summary>Перезагрузка Ворот после временного закрытия</summary>
+        <p>Поддержка сотен калининградцев, десятков учреждений культуры и общественных организаций, активное личное участие в ситуации с Воротами Губернатора Калининградской области Антона Алиханова, министра культуры и туризма Андрея Ермака и руководителя регионального представительства Росимущества Натальи Сибирёвой дали результат.</p>
+        <p>Летом 2017 года на уровне федерального правительства была согласована передача «Ворот» из федеральной в областную собственность. Был принципиально решён вопрос об устранении из уравнения непереговороспособного арендодателя. С августа 2017 до марта 2019 года со стороны правительства Калининградской области ситуацию курировал вице-премьер Гарри Гольдман.</p>
+        <p>Ключ от Ворот вернулся организации фотохудожников только в декабре, пространство было изрядно разгромлено изнутри, поэтому снова открыть двери Ворот для горожан удалось 10 февраля 2018 года. До первого декабря 2018 года Ворота находились в транзитном состоянии, пока не завершились процедуры передачи объекта в областную собственность и не был заключён договор аренды между Союзом фотохудожников и бюджетным учреждением министерства культуры и туризма Калининградской области.</p>
+        <p>Союзу фотохудожников за это время удалось перестроить работу Ворот для их экономического выживания в ещё более жёстких условиях аренды и упадка экономики. С точки зрения концепции арт-пространство выросло в локальный культурный центр, точку сборки совершенно разных по роду своей деятельности городских сообществ. Продолжается художественная и выставочная деятельность, Ворота превратились в центр арт-резиденций для художников высокого уровня масштаба целой страны. Аудитория Ворот в 2018 году существенно расширилась как по возрасту, так и по интересам.</p>
+        <p>На содержание Ворот (арендная плата, коммунальные и другие услуги, связанные с содержанием объекта культурного наследия) с января 2018 года по май 2019 года «Союз фотохудожников» потратил более 1 300 000 рублей. Количество мероприятий в 2018 году исчислялось сотнями, а посетившими их людьми — тысячами. Ворота остаются одним из ярких пятен в культурной жизни региона.</p>
+        <p>Почти через восемь с половиной лет после кризиса 2017 года, 29.09.2025 на общем собрании членов Калининградской региональной общественной организации «Союз фотохудожников», в полном соответствии с Уставом, произошла смена команды управления: избран новый председатель правления Александр Матвеев и члены нового правления Геннадий Филиппович и Сергей Кондратенко. Анна Карпенко и Андрей Иванов вышли из управления организацией и Воротами, началась новая веха в истории места.</p>
+        <p>Продолжение следует…</p>
       </details>
 
-      <details>
-        <summary>Новая глава</summary>
-        <p>29 сентября 2025 года на общем собрании Союза фотохудожников была избрана новая команда управления. Для пространства начался новый этап.</p>
-      </details>
-
-      <p style="margin-top:24px"><a class="link" href="https://vorotagallery.ru/about/history/" target="_blank" rel="noopener">Читать историю на официальном сайте ↗</a></p>
+      <p style="margin-top:24px">
+        <a class="link" href="https://vorotagallery.ru/about/history/" target="_blank" rel="noopener">Читать историю на официальном сайте ↗</a>
+      </p>
     </article>`;
   }
 
   // ============================================================
-  // GALLERY + VISIT
+  // CONTACTS
+  // ============================================================
+  function contactsPage() {
+    const coords = "54.7167%2C20.5178";
+    const mapUrl = "https://yandex.ru/maps/?ll=20.5178%2C54.7167&z=16&text=" + encodeURIComponent("Калининград, улица Литовский Вал, 61");
+    const mapImg = "https://static-maps.yandex.ru/1.x/?ll=20.5178%2C54.7167&z=16&size=900%2C420&l=map&pt=20.5178%2C54.7167%2Cpm2rdm";
+    const routeUrl = "https://yandex.ru/maps/?rtext=~" + coords + "&rtt=auto";
+    app.innerHTML = heading("Контакты", "Как нас найти и как с нами связаться.") + `
+      <div class="page">
+        <div class="info">
+          <div class="r"><b>Адрес</b><span>Калининград, ул. Литовский вал, 61</span></div>
+          <div class="r"><b>Время</b><span>Ежедневно 9:00–21:00</span></div>
+          <div class="r"><b>Телефон</b><span><a class="link" href="tel:+79114992682">+7 (911) 499-26-82</a></span></div>
+          <div class="r"><b>E-mail</b><span><a class="link" href="mailto:info@vorotagallery.ru">info@vorotagallery.ru</a></span></div>
+        </div>
+        <a class="map-card" href="${mapUrl}" target="_blank" rel="noopener" aria-label="Открыть расположение Закхаймских ворот в Яндекс Картах">
+          <img loading="lazy" src="${mapImg}" alt="Карта расположения Закхаймских ворот, Литовский вал, 61">
+          <span>Открыть карту и построить маршрут ↗</span>
+        </a>
+        <div class="contacts-actions">
+          <a class="btn" target="_blank" rel="noopener" href="${routeUrl}">Построить маршрут в Яндекс Картах</a>
+          <a class="btn outline" target="_blank" rel="noopener" href="${mapUrl}">Открыть на карте</a>
+        </div>
+      </div>`;
+  }
+
+  // ============================================================
+  // GALLERY
   // ============================================================
   const gallery = [
     ["Закхаймские ворота — фасад", "https://vorotagallery.ru/wp-content/uploads/2018/11/sackheimer-tor.jpg"],
@@ -908,19 +929,6 @@
             <img loading="lazy" src="${esc(x[1])}" alt="${esc(x[0])}">
             <figcaption>${esc(x[0])}</figcaption>
           </figure>`).join("")}</div>`;
-  }
-
-  function visitPage() {
-    app.innerHTML = heading("Посещение", "Будем рады видеть вас в «Воротах».") + `
-      <div class="page">
-        <div class="info">
-          <div class="r"><b>Адрес</b><span>Калининград, ул. Литовский вал, 61</span></div>
-          <div class="r"><b>Время</b><span>Ежедневно 9:00–21:00</span></div>
-          <div class="r"><b>Телефон</b><span>+7 (911) 499-26-82</span></div>
-          <div class="r"><b>E-mail</b><span>info@vorotagallery.ru</span></div>
-        </div>
-        <p><a class="btn" target="_blank" rel="noopener" href="https://yandex.ru/maps/?text=Калининград%20Литовский%20вал%2061">Построить маршрут</a></p>
-      </div>`;
   }
 
   // ============================================================
@@ -1165,14 +1173,20 @@
   // ============================================================
   // ROUTER
   // ============================================================
-  // Sync the highlighted nav item with location.hash; called from render().
   function syncActiveNav() {
     const nav = $("nav.main");
     if (!nav) return;
     const here = location.hash || "#/";
     let seg0 = here.replace(/^#\/?/, "").split("?")[0].split("/")[0];
     try { seg0 = decodeURIComponent(seg0); } catch { /* keep raw */ }
-    const aliases = { event: "afisha", order: "me", checkout: "me", password: "me" };
+    const aliases = {
+      event: "afisha",
+      order: "me",
+      checkout: "me",
+      password: "me",
+      visit: "contacts",
+      about: "history"
+    };
     const target = aliases[seg0] || seg0;
     $$("a", nav).forEach((a) => {
       if (a.getAttribute("href") === "#" + (target ? "/" + target : "/")) {
@@ -1181,6 +1195,18 @@
         a.removeAttribute("aria-current");
       }
     });
+    // Admin tabs highlight
+    const adminNavEl = $(".admin-nav");
+    if (adminNavEl) {
+      const full = here.replace(/^#\/?/, "");
+      $$("a", adminNavEl).forEach((a) => {
+        const href = a.getAttribute("href") || "";
+        const same = full === href.replace(/^#\/?/, "") ||
+          (href === "#/admin" && (full === "" || full === "/" || full === "admin"));
+        if (same) a.setAttribute("aria-current", "page");
+        else a.removeAttribute("aria-current");
+      });
+    }
   }
 
   async function render() {
@@ -1189,9 +1215,6 @@
 
     const raw = location.hash.replace(/^#\/?/, "");
     const [path, query = ""] = raw.split("?");
-    // location.hash is already percent-encoded; decode each segment exactly once
-    // here so page handlers receive plain values and encode them again only at
-    // the fetch boundary.
     const seg = path.split("/").filter(Boolean).map((part) => {
       try { return decodeURIComponent(part); } catch { return part; }
     });
@@ -1213,12 +1236,13 @@
     if (seg[0] === "checkout" && seg[1] === "result") return checkoutResult(q.get("order_id"), q.get("token"));
     if (seg[0] === "admin") return admin(seg[1] || "overview", seg[2]);
     if (seg[0] === "gallery") return galleryPage();
-    if (seg[0] === "about") return aboutPage();
-    if (seg[0] === "visit") return visitPage();
+    if (seg[0] === "history") return historyPage();
+    if (seg[0] === "contacts") return contactsPage();
+    if (seg[0] === "visit") return contactsPage(); // старые ссылки
+    if (seg[0] === "about") return historyPage();  // старые ссылки
 
     const pages = {
       organizatoram: "Организаторам",
-      contacts: "Контакты",
       offer: "Оферта и 152-ФЗ",
       faq: "Вопросы и ответы"
     };
@@ -1273,7 +1297,7 @@
         return;
       }
 
-      if (formId === "login-form" || f.id === "register-form") {
+      if (formId === "login-form" || formId === "register-form") {
         const isLogin = formId === "login-form";
         const body = isLogin
           ? { email: d.get("email"), password: d.get("password") }
@@ -1339,8 +1363,6 @@
           const uploaded = await api("/admin/media", { method: "POST", body: fd });
           coverUrl = uploaded.url || uploaded.file_url || uploaded.path || uploaded.media?.url || coverUrl;
         }
-        // Admin enters local Kaliningrad time (UTC+2, no DST). Build the ISO
-        // string with an explicit offset instead of relying on the browser TZ.
         const toIso = (value) => {
           if (!value) return null;
           const v = value.trim();
@@ -1385,9 +1407,9 @@
         const id = d.get("event_id");
         const body = {
           name: d.get("name"),
-          price_kopecks: Number(d.get("price_kopecks")),
+          price_kopecks: Number(d.get("price_kopecks") || 0),
           quantity_total: d.get("quantity_total") === "" ? null : Number(d.get("quantity_total")),
-          per_order_limit: Number(d.get("per_order_limit"))
+          per_order_limit: Number(d.get("per_order_limit") || 1)
         };
         await api("/admin/events/" + id + "/ticket-types", { method: "POST", body: JSON.stringify(body) });
         toast("Тип билета добавлен", "ok");
@@ -1452,8 +1474,6 @@
       if (el.dataset.cancel) {
         if (!confirm("Отменить заказ? Билеты будут аннулированы.")) return;
         const guest = JSON.parse(localStorage.getItem("vorota_guest_order") || "null");
-        // Prefer the token the page was opened with (e.g. #/order/5?token=…),
-        // fall back to the token of the last guest order created here.
         const token = el.dataset.cancelToken
           || (guest && String(guest.id) === String(el.dataset.cancel) ? guest.token : "");
         const suffix = token ? "?token=" + encodeURIComponent(token) : "";
@@ -1519,19 +1539,18 @@
     }
     if (el.matches("[data-date-picker]") && el.value) {
       const wrap = el.closest(".date-entry");
-      const target = wrap?.querySelector("input[name]")
+      const target = wrap?.querySelector('input[type="text"]')
         || document.querySelector(`[name="${el.dataset.datePicker}"]`);
       if (target) {
         const [y, m, d] = el.value.split("-");
-        const time = (target.value.match(/(\d{2}):(\d{2})/) || [])[1]
-          ? target.value.match(/(\d{2}):(\d{2})/).slice(1)
-          : ["12", "00"];
+        const timeMatch = target.value.match(/(\d{2}):(\d{2})/);
+        const time = timeMatch ? [timeMatch[1], timeMatch[2]] : ["12", "00"];
         target.value = `${d}.${m}.${y} ${time[0]}:${time[1]}`;
       }
     }
   });
 
-  // Lightbox для галереи: focus management + Tab trap inside the dialog.
+  // Lightbox для галереи
   const lb = document.getElementById("lb");
   let lbReturnFocus = null;
   function closeLightbox() {
