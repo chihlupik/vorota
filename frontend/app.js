@@ -673,6 +673,12 @@
   // ============================================================
   async function checkoutResult(id, guest) {
     stopPolling();
+    if (!id) {
+      app.innerHTML = heading("Проверяем оплату")
+        + note("Не указан номер заказа. Откройте заказ из личного кабинета или проверьте письмо с подтверждением.", "error")
+        + btn("#/me", "В личный кабинет");
+      return;
+    }
     app.innerHTML = heading("Проверяем оплату", "Пожалуйста, не закрывайте страницу.")
       + `<div id="payment-status" aria-live="polite">${note("Получаем статус заказа…")}</div>`;
     let attempts = 0;
