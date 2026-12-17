@@ -137,6 +137,17 @@
       }
     }
 
+    if (res.status === 401) {
+      clearTokens();
+      const here = location.hash.slice(1) || "/";
+      if (!here.startsWith("/me") && !here.startsWith("/password/")) {
+        sessionStorage.setItem("vorota_post_login", here);
+        location.hash = "#/me";
+        toast("Сессия истекла. Войдите заново.", "err");
+      }
+      throw new Error("Требуется вход в систему.");
+    }
+
     if (!res.ok) {
       let data = {};
       try { data = await res.json(); } catch {}
@@ -1118,7 +1129,9 @@
         });
         setTokens(r.access_token, r.refresh_token);
         toast("Вы вошли как " + (r.user?.name || r.user?.email || "пользователь"), "ok");
-        location.hash = "#/afisha";
+        const back = sessionStorage.getItem("vorota_post_login");
+        sessionStorage.removeItem("vorota_post_login");
+        location.hash = "#" + (back || "/afisha");
         return;
       }
 
