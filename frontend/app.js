@@ -1149,6 +1149,23 @@
   // ============================================================
   // ROUTER
   // ============================================================
+  // Sync the highlighted nav item with location.hash; called from render().
+  function syncActiveNav() {
+    const nav = $("nav.main");
+    if (!nav) return;
+    const here = location.hash || "#/";
+    const seg0 = decodeURIComponent(here.replace(/^#\/?/, "").split("?")[0]).split("/")[0];
+    const aliases = { event: "afisha", order: "me", checkout: "me", password: "me" };
+    const target = aliases[seg0] || seg0;
+    $$("a", nav).forEach((a) => {
+      if (a.getAttribute("href") === "#" + (target ? "/" + target : "/")) {
+        a.setAttribute("aria-current", "page");
+      } else {
+        a.removeAttribute("aria-current");
+      }
+    });
+  }
+
   async function render() {
     stopPolling();
     cleanupQrUrls();
@@ -1191,24 +1208,6 @@
     if (pages[seg[0]]) return cms(seg[0], pages[seg[0]]);
 
     return home();
-  }
-
-  // Highlight the nav link for the current route (also for #/event -> #/afisha
-  // and #/order|checkout -> #/me) so the menu reflects where the user is.
-  function syncActiveNav() {
-    const nav = $("nav.main");
-    if (!nav) return;
-    const here = location.hash || "#/";
-    const seg0 = decodeURIComponent(here.replace(/^#\/?/, "").split("?")[0]).split("/")[0];
-    const aliases = { event: "afisha", order: "me", checkout: "me", password: "me" };
-    const target = aliases[seg0] || seg0;
-    $$("a", nav).forEach((a) => {
-      if (a.getAttribute("href") === "#" + (target ? "/" + target : "/")) {
-        a.setAttribute("aria-current", "page");
-      } else {
-        a.removeAttribute("aria-current");
-      }
-    });
   }
 
   // ============================================================
