@@ -491,7 +491,7 @@ async function events(params = {}) {
               <h3>Предстоящие билеты</h3>
               ${tickets.length ? tickets.map(t => ticketCard(t, { showQr: true })).join("") : "<p>Пока нет билетов.</p>"}
               <h3 style="margin-top:24px">Прошедшие билеты</h3>
-              ${past.length ? past.map(t => ticketCard(t)).join("") : "<p>Нет прошедших билетов.</p>"}
+              ${past.length ? past.map(t => ticketCard(t, { showQr: true })).join("") : "<p>Нет прошедших билетов.</p>"}
             </div>
           </div>
           <h2>Заказы</h2>
@@ -511,7 +511,7 @@ async function events(params = {}) {
                 </tr>`).join("")}
             </tbody>
           </table>`;
-      tickets.forEach(t => { if (t.id) showQr(t.id); });
+      [...tickets, ...past].forEach(t => { if (t.id) showQr(t.id); });
     } catch (e) {
       logout(false);
       await authPage(e.message);
