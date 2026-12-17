@@ -44,6 +44,18 @@
     return new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" }).format(n / 100);
   };
 
+  // "дд.мм.гггг чч:мм" in the event timezone, for admin date text inputs.
+  const dateInputValue = (v) => {
+    if (!v) return "";
+    const d = new Date(v);
+    if (Number.isNaN(d.getTime())) return "";
+    return new Intl.DateTimeFormat("ru-RU", {
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hour12: false,
+      timeZone: "Europe/Kaliningrad"
+    }).format(d).replace(",", "");
+  };
+
   const date = (v) => v ? new Intl.DateTimeFormat("ru-RU", {
     dateStyle: "long", timeStyle: "short", timeZone: "Europe/Kaliningrad"
   }).format(new Date(v)) : "Дата уточняется";
@@ -954,7 +966,7 @@
             <label>Дата начала</label>
             <div class="date-entry">
               <input name="date_start" type="text" placeholder="дд.мм.гггг или дд.мм.гггг чч:мм" required
-                value="${esc(e.date_start ? new Date(e.date_start).toLocaleString("ru-RU", {year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).replace(",", "") : "")}">
+                value="${esc(dateInputValue(e.date_start))}">
               <input type="date" aria-label="Выбрать дату начала" data-date-picker="date_start">
             </div>
           </div>
@@ -962,7 +974,7 @@
             <label>Дата окончания</label>
             <div class="date-entry">
               <input name="date_end" type="text" placeholder="дд.мм.гггг или дд.мм.гггг чч:мм"
-                value="${esc(e.date_end ? new Date(e.date_end).toLocaleString("ru-RU", {year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).replace(",", "") : "")}">
+                value="${esc(dateInputValue(e.date_end))}">
               <input type="date" aria-label="Выбрать дату окончания" data-date-picker="date_end">
             </div>
           </div>
@@ -1253,12 +1265,19 @@
           const uploaded = await api("/admin/media", { method: "POST", body: fd });
           coverUrl = uploaded.url || uploaded.file_url || uploaded.path || uploaded.media?.url || coverUrl;
         }
+        // Admin enters local Kaliningrad time (UTC+2, no DST). Build the ISO
+        // string with an explicit offset instead of relying on the browser TZ.
         const toIso = (value) => {
           if (!value) return null;
           const v = value.trim();
           const ru = v.match(/^(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{2}):(\d{2}))?$/);
-          if (ru) return new Date(Number(ru[3]), Number(ru[2]) - 1, Number(ru[1]), Number(ru[4] || 12), Number(ru[5] || 0)).toISOString();
-          const parsed = new Date(v);
+          let iso;
+          if (ru) {
+            iso = `${ru[3]}-${ru[2]}-${ru[1]}T${(ru[4] || "12").padStart(2, "0")}:${(ru[5] || "00").padStart(2, "0")}:00+02:00`;
+          } else {
+            iso = v;
+          }
+          const parsed = new Date(iso);
           if (Number.isNaN(parsed.getTime())) throw new Error("Проверьте дату. Формат: 12.10.2006 или 12.10.2006 18:30.");
           return parsed.toISOString();
         };
